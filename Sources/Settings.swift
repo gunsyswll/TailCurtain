@@ -171,7 +171,7 @@ final class SettingsWindow: NSObject, NSWindowDelegate, NSTextFieldDelegate {
         let remote = page([
             ("Remote app", column([
                 field("remote_bundle", width: 260, placeholder: "com.example.app"),
-                note("Bundle ID of the remote-desktop app whose viewers the menu counts. The curtain works with any remote app."),
+                note("Bundle ID of the remote-desktop app whose viewers the menu counts. The curtain does not depend on it."),
             ])),
             ("Port", column([field("remote_port", width: 80)])),
             ("Diagnostics", column([

@@ -32,7 +32,7 @@ Environment variables in the LaunchAgent:
 
 The names in the last column are the matching options of `vlock`.
 
-Every option is a switch or an input field in the Settings window (menu → Settings…) and a line in `~/.config/tailcurtain/config`; changes apply within a second. Environment variables `TC_<KEY>` override the file.
+Every option is a line in `~/.config/tailcurtain/config`, and all but those marked "file only" are also in the Settings window (menu → Settings…). Changes apply within a second. Environment variables `TC_<KEY>` override the file.
 
 | Option | What it does | vlock |
 | --- | --- | --- |
@@ -41,7 +41,7 @@ Every option is a switch or an input field in the Settings window (menu → Sett
 | `desk_alerts` + `notify_command` | Run your command with one message argument when the desk wakes the curtain, fails Touch ID or uses ⌃⌥⌘L. Rate-limited to one per kind per 5 minutes. | auth log |
 | `show_cover_message` + `cover_message` | Text on the cover when the desk is touched. | `VLOCK_MESSAGE` |
 | `prompt_timeout`, `pause_idle` | Touch ID prompt timeout; desk-idle seconds before a desk pause ends. | `VLOCK_PROMPT_TIMEOUT` |
-| `desk_helpers` | Apps that turn trackpad touches into clicks or keys of their own (MiddleClick, BetterTouchTool…). Their events count as the desk. File only. | |
+| `desk_helpers` | Apps that turn trackpad touches into clicks or keys of their own (MiddleClick, BetterTouchTool…). Their events count as the desk. File only (no switch in Settings). | |
 | `tail_wag` | Animate the menu bar icon while the curtain is paused. Still when macOS Reduce Motion is on. | |
 | `learn` | Log every distinct event source / sender pid (use once on a new Mac). | |
 | `remote_bundle`, `remote_port` | Remote-desktop app whose viewers the menu counts. | |
@@ -50,7 +50,7 @@ Every option is a switch or an input field in the Settings window (menu → Sett
 
 All on one Mac (M5 Max, macOS 27), 2026-12-30 to 2027-01-01:
 
-- Remote view during the blackout: normal (watched live through TailRemote for 20 s).
+- Remote view during the blackout: normal (watched live through TailRemote for 20 s; used through RustDesk as well).
 - Gamma read-back: black while on, restored after SIGTERM, menu quit and `kill -9`.
 - TailRemote's injected input: `eventSourceStateID 0`, TailRemote's PID: passes.
 - `agent-desktop --headed` input: `eventSourceStateID 1`, the tool's own PID: passes (an earlier version filtered on the state ID alone and blocked it).

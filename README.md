@@ -6,13 +6,15 @@
 
 TailCurtain is a menu bar app for a Mac that has to stay logged in: an AI agent or a script clicks around on it all day, or you work on it from somewhere else. It turns the Mac's own screens black and blocks its keyboard and trackpad. The session behind them stays open, so automation keeps clicking and your remote-desktop view looks normal. At the desk, your fingerprint opens it again.
 
+**Works with [TailRemote](https://tailremote.com) and [RustDesk](https://rustdesk.com).** Connect from another device and carry on: you see and control the real desktop while the screen at the desk stays black. Both are tested. Other remote-desktop tools should work the same way, but nobody has tried them yet.
+
 ![Left, a MacBook at the desk; right, the same Mac in a remote view. The curtain turns the desk black while an AI agent keeps clicking in the remote view. Any key or a touch on the trackpad brings up a Touch ID prompt, and a fingerprint gives the desk back](docs/demo.gif)
 
-*The desk goes black, the agent keeps working. Whatever someone presses or touches there, all they get is a fingerprint prompt.*
+*The desk goes black, the agent keeps working. Whatever someone at the desk presses or touches, all they get is a fingerprint prompt.*
 
 ## Lock Screen or TailCurtain?
 
-Lock Screen closes the whole session. Anything that clicks or types on the screen now faces the lock screen. And once you unlock the Mac from another device, the monitor on the desk shows everything you do. TailCurtain closes only the desk.
+Lock Screen closes the screen for everyone, you and your automation included. Background programs carry on, but anything that clicks or types now faces the lock screen. And once you unlock the Mac from another device, the monitor on the desk shows everything you do. TailCurtain closes only the desk.
 
 ![Three cases, each at the desk and in the remote view. Lock Screen: the room sees nothing, but the agent is locked out. Lock Screen, then you connect: you and the agent can work, but the room sees everything. TailCurtain: the room sees nothing, and you and the agent can work](docs/compare.png)
 
@@ -21,7 +23,7 @@ Lock Screen closes the whole session. Anything that clicks or types on the scree
 | Background programs, downloads, servers | Keep running, as long as the Mac does not sleep | The same |
 | Automation that clicks or types on the screen | **Stops working** | **Keeps working** |
 | You work on the Mac remotely | After you unlock, the desk shows everything | **The desk stays black** |
-| Someone at the desk | Needs your password or fingerprint | Needs your fingerprint or a 6-digit code |
+| Someone at the desk | Needs your password or fingerprint | Needs your fingerprint, a 6-digit code or your password |
 | Someone who wants to break in | **Built to stop them** | Not built for that |
 | If it crashes | Stays locked | The desktop comes back until it restarts |
 
@@ -29,7 +31,7 @@ Lock Screen closes the whole session. Anything that clicks or types on the scree
 
 **Use Lock Screen** when you walk away from your laptop, in a café or at work, or when nothing on the Mac needs the screen. It is safer, and TailCurtain does not replace it.
 
-Some remote-desktop tools can blank the desk too, but only while you are connected. Apple's [High Performance screen sharing](https://support.apple.com/guide/remote-desktop/apdf8e09f5a9/mac) does when you sign in as the user who is logged in. TailCurtain is up all the time, connected or not. Tested with TailRemote and RustDesk.
+Some remote-desktop tools can blank the desk too, but only while you are connected. Apple's [High Performance screen sharing](https://support.apple.com/guide/remote-desktop/apdf8e09f5a9/mac) does so when you sign in as the user who is logged in. TailCurtain is up all the time, connected or not.
 
 ## In the menu bar
 
@@ -39,22 +41,22 @@ Some remote-desktop tools can blank the desk too, but only while you are connect
 
 ## Set up in five steps
 
-| Setup checks itself, in light mode | Settings, in dark mode |
+| Setup, in light mode | Settings, in dark mode |
 | --- | --- |
 | ![Set Up TailCurtain: five steps, four ticked off, the last one is a 15-second trial](docs/setup.png) | ![General settings: Touch ID, authenticator, prompt timeout, shortcuts, cover message, cat](docs/settings.png) |
 
-The setup window ticks off each step live. The screen never goes black before you turn the curtain on there, and the last step is a 15-second trial that ends by itself.
+The setup window checks each step and ticks it off. The last one is a trial: the screen goes black for 15 seconds and comes back by itself. Apart from that, the screen stays on until you turn the curtain on.
 
 *The windows, the fingerprint prompt and the cat are drawn by the app's own code. The desktops and their data are made up.*
 
 ## Features
 
-- **Local screen black, remote view normal**: remote-desktop tools still see the real desktop.
-- **Desk input blocked, remote and automation input passes**: also blocks system shortcuts at the desk, such as screenshots and Force Quit.
-- **Touch ID at the desk**: press any key, click or touch the trackpad, then touch the sensor. The desk is yours until it has been idle for 5 minutes, and nothing was locked.
+- **Local screen black, remote view normal**: TailRemote and RustDesk still see the real desktop.
+- **Desk input blocked, remote and automation input passes**: system shortcuts at the desk, such as screenshots and Force Quit, are blocked too.
+- **Touch ID at the desk**: press any key, click or touch the trackpad, then touch the sensor. The desk is yours until it has been idle for 5 minutes. This does not lock the Mac, so automation keeps running.
 - **Or a 6-digit code**: from Google Authenticator or a similar app, for when Touch ID does not work or there is none. Checked offline.
 - **Or your password**: <kbd>⌃⌥⌘L</kbd> locks the Mac and pauses the curtain.
-- **Pause from the menu**: 5 minutes to 2 hours, a time you choose, or until you resume. The menu also shows how many remote viewers are connected.
+- **Pause from the menu**: 5 minutes to 2 hours, a time you choose, or until you resume. The menu also shows how many TailRemote viewers are connected; to count those of another app, enter it in Settings.
 - **Desk alerts**: runs a command of yours when someone touches the desk, fails Touch ID or uses the shortcut.
 - **Fails open**: if TailCurtain quits or crashes, macOS gives the display and the input back by itself. Without its permission it never blacks out.
 
@@ -69,7 +71,7 @@ TailCurtain was attacked on purpose while it was being built, and the holes that
 - **Screens changing without warning.** macOS restores the normal colours when screens are added, removed or rearranged. For the lid and for DisplayPort/USB-C monitors TailCurtain gets a signal first and has black windows up in time. Without such a signal (virtual displays, some ports, Intel Macs) the desktop can flash for up to about 0.2 s.
 - **Screens that ignore colour tables** (some USB display adapters may). The log and a desk alert say so if macOS reports it.
 - **Someone who keeps touching the desk** can keep the cover up, and it takes the focus from GUI automation.
-- **After an unlock** the desk works until it has been idle for `pause_idle` seconds.
+- **After an unlock** the desk works for anyone until it has been idle for 5 minutes. Settings can make that shorter.
 
 ## Install
 
@@ -87,9 +89,9 @@ You need macOS 13 or later. Tested on macOS 27 with Apple silicon (M5 Max); the 
    4. **Check Your Way In**: is your remote-desktop app running, and is a device connected?
    5. **Try It for 15 Seconds**: the screen goes black and comes back by itself.
 
-The screen never goes black before you press **Turn On the Curtain** there (or set `setup_done = on` in the config, for an unattended install). Open the window again any time from the menu: **Check Setup…**. It also opens by itself if the Accessibility grant goes missing.
+Apart from the trial, the screen stays on until you press **Turn On the Curtain** there (or set `setup_done = on` in the config, for an unattended install). Open the window again any time from the menu: **Check Setup…**. It also opens by itself if the Accessibility permission goes missing.
 
-**Update:** quit TailCurtain from its menu, drag the new version over the old one and open it. macOS treats it as a different app and ignores the old Accessibility grant, even though System Settings still shows it switched on: remove TailCurtain there with "−" and add it again. An authenticator has to be set up again too.
+**Update:** quit TailCurtain from its menu, drag the new version over the old one and open it. macOS treats it as a different app and ignores the old Accessibility permission, even though System Settings still shows it switched on: remove TailCurtain there with "−" and add it again. An authenticator has to be set up again too.
 
 **Uninstall:** quit TailCurtain from its menu and drag it to the Trash. The login item it leaves behind does nothing without the app; to remove that too: `rm ~/Library/LaunchAgents/local.tailcurtain.plist`.
 
@@ -103,7 +105,7 @@ cd TailCurtain
 ./install.sh
 ```
 
-`install.sh` puts `TailCurtain.app` in `~/Applications`, signs it and starts it as a login item (LaunchAgent `local.tailcurtain`). It signs with `TC_SIGN_IDENTITY` if set, otherwise with the first code-signing certificate in your keychain (a free Apple Development certificate from Xcode works), otherwise ad hoc. With a certificate the Accessibility grant survives rebuilds; ad hoc it does not (see Update above). `./uninstall.sh` removes it, and the display comes back immediately.
+`install.sh` puts `TailCurtain.app` in `~/Applications`, signs it and starts it as a login item (LaunchAgent `local.tailcurtain`). It signs with `TC_SIGN_IDENTITY` if set, otherwise with the first code-signing certificate in your keychain (a free Apple Development certificate from Xcode works), otherwise ad hoc. With a certificate the Accessibility permission survives rebuilds; without one it does not (see Update above). `./uninstall.sh` removes it, and the display comes back immediately.
 
 `tools/make-dmg.sh` builds the disk image. With a Developer ID certificate and a notary profile it also notarizes it, and then macOS opens the app without the extra step.
 
@@ -127,7 +129,9 @@ TailCurtain is free. What helps is a [bug report](https://github.com/gunsyswll/T
 
 ## Credits
 
-The gamma blackout and the event-source input filter are derived from [acamarata/curtain](https://github.com/acamarata/curtain) (MIT, © Aric Camarata), which does the same for Apple Screen Sharing sessions. See [NOTICE](NOTICE). TailCurtain adds the always-on server mode, the process-ID rule that lets automation through, and works with any remote tool.
+The gamma blackout and the event-source input filter are derived from [acamarata/curtain](https://github.com/acamarata/curtain) (MIT, © Aric Camarata), which does the same for Apple Screen Sharing sessions. See [NOTICE](NOTICE). TailCurtain adds the always-on mode and the process-ID rule that lets automation and other remote-desktop tools through.
+
+TailCurtain is an independent project. It is not affiliated with TailRemote or RustDesk.
 
 ## License
 
