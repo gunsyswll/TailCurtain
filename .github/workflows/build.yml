@@ -1,0 +1,16 @@
+name: build
+on: [push, pull_request]
+jobs:
+  build:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build the app for Apple silicon and Intel
+        run: |
+          ARCHS="arm64 x86_64" tools/build-app.sh build/TailCurtain.app
+          lipo -info build/TailCurtain.app/Contents/MacOS/tailcurtain
+          codesign --verify --strict build/TailCurtain.app
+      - name: Disk image background compiles
+        run: swiftc -O tools/dmg/background.swift -o build/dmg-background && build/dmg-background build/bg.png 2 test
+      - name: Shell scripts parse
+        run: for f in install.sh uninstall.sh tools/*.sh; do bash -n "$f"; done

@@ -1,0 +1,432 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TailCurtain: lock the desk, not the Mac</title>
+<meta name="description" content="Lock the desk, not the Mac. The Mac's own screens stay black and its keyboard does nothing, while automation keeps clicking and your remote view stays normal.">
+<link rel="icon" type="image/png" href="favicon.png">
+<link rel="apple-touch-icon" href="icon.png">
+<style>
+:root {
+  --bg: #0b0d10; --bg2: #12151a; --card: #161a20; --line: #262c35;
+  --ink: #e8eaed; --dim: #9aa3ad; --faint: #6b7480;
+  --accent: #7cc4ff; --ok: #6fd39a; --warn: #f2c46d;
+  --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  --sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", Arial, sans-serif;
+  --k: 1;   /* corner radius scale, see corner-shape below */
+  /* one shadow in six layers: tight and dark at the edge, wide and soft further out */
+  --lift: 0 1px 2px -1px rgba(0,0,0,.3), 0 3px 6px -3px rgba(0,0,0,.3), 0 6px 12px -6px rgba(0,0,0,.3),
+          0 12px 24px -12px rgba(0,0,0,.3), 0 24px 48px -24px rgba(0,0,0,.3), 0 48px 96px -48px rgba(0,0,0,.3);
+}
+* { box-sizing: border-box; }
+/* corners like the ones macOS draws: the straight edge eases into the curve. A squircle turns later than an
+   arc, so its radius is 1.6 times larger. Browsers without corner-shape keep the plain round corner. */
+@supports (corner-shape: squircle) {
+  :root { --k: 1.6; }
+  *, ::before, ::after { corner-shape: squircle; }
+  .win .bar i, .win .ln, .nsmenu .hdr .dot, .steps li::before, .pill { corner-shape: round; }
+}
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 17px/1.6 var(--sans); }
+a { color: var(--accent); text-decoration: none; }
+a:hover { text-decoration: underline; }
+.wrap { max-width: 1080px; margin: 0 auto; padding: 0 20px; }
+header.top { display: flex; align-items: center; justify-content: space-between; padding: 18px 0; }
+.brand { display: flex; align-items: center; gap: 10px; font-weight: 700; letter-spacing: .2px; }
+.brand svg { width: 26px; height: 26px; }
+.top nav a { color: var(--dim); margin-left: 18px; font-size: 15px; position: relative; }
+/* small to look at, at least 44 px high to press */
+.top nav a::after, .copy::after { content: ""; position: absolute; inset: min(0px, (100% - 44px) / 2) 0; }
+
+/* hero */
+.hero { padding: 48px 0 28px; }
+.eyebrow { margin: 0 0 14px; color: var(--dim); font-size: 15px; letter-spacing: .3px; }
+.eyebrow code { font: 15px var(--mono); color: var(--accent); background: #10161e; border: 1px solid #22303f; border-radius: calc(6px * var(--k)); padding: 2px 7px; }
+.hero h1 { font-size: clamp(34px, 6vw, 58px); line-height: 1.05; margin: 0 0 18px; letter-spacing: -1px; }
+.hero p.lead { font-size: clamp(17px, 2.2vw, 21px); color: var(--dim); max-width: 720px; margin: 0 0 28px; }
+.cta { display: flex; flex-wrap: wrap; gap: 12px; }
+.btn { display: inline-block; padding: 11px 18px; border-radius: calc(10px * var(--k)); border: 1px solid var(--line); color: var(--ink); background: var(--card); font-weight: 600; font-size: 15px; }
+.btn.primary { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+.btn:hover { text-decoration: none; filter: brightness(1.08); }
+
+/* the two screens */
+.screens { display: grid; grid-template-columns: 1fr 1fr; gap: 22px; margin: 44px 0 14px; }
+.screen { margin: 0; }
+.screen figcaption { color: var(--dim); font-size: 14px; margin-top: 10px; }
+.screen figcaption b { color: var(--ink); }
+.mac { border-radius: calc(14px * var(--k)); border: 1px solid var(--line); overflow: hidden; background: #000; aspect-ratio: 16 / 10; position: relative; }
+.menubar { height: 22px; display: flex; align-items: center; justify-content: flex-end; gap: 12px; padding: 0 10px; font-size: 11px; color: #cfd3d8; background: rgba(30,34,40,.92); }
+.menubar .icon { width: 15px; height: 15px; }
+.desk .menubar { background: #000; color: #000; }       /* gamma 0: even the menu bar is dark */
+.desk .black { position: absolute; inset: 0; background: #000; display: grid; place-items: center; }
+.desk .black span { color: #1a1d22; font-size: 13px; letter-spacing: .5px; }
+.remote .desktop { position: absolute; inset: 22px 0 0 0; background: linear-gradient(135deg, #1f3a5f, #2c5d7c 55%, #3d7f8f); }
+.win { position: absolute; border-radius: calc(8px * var(--k)); background: #f4f5f7; box-shadow: var(--lift); overflow: hidden; }
+.win .bar { height: 16px; background: #e3e5e9; display: flex; gap: 5px; align-items: center; padding: 0 7px; }
+.win .bar i { width: 7px; height: 7px; border-radius: 50%; background: #c9ccd2; display: block; }
+.win .body { padding: 9px; }
+.win .ln { height: 6px; border-radius: 3px; background: #d6d9de; margin: 6px 0; }
+.win .ln.s { width: 55%; } .win .ln.m { width: 78%; }
+.w1 { left: 7%; top: 13%; width: 52%; height: 58%; }
+.w2 { left: 46%; top: 36%; width: 46%; height: 50%; background: #0f1115; }
+.w2 .bar { background: #1c2027; } .w2 .bar i { background: #3a414c; }
+.w2 .term { font: 9.5px/1.45 var(--mono); color: #8fe0a6; padding: 8px; white-space: pre; }
+.cursor { position: absolute; left: 36%; top: 52%; width: 12px; height: 18px; filter: drop-shadow(0 1px 1px rgba(0,0,0,.4)); }
+
+/* sections */
+section { padding: 56px 0; border-top: 1px solid var(--line); }
+h2 { font-size: clamp(24px, 3.4vw, 32px); margin: 0 0 10px; letter-spacing: -.4px; }
+.sub { color: var(--dim); margin: 0 0 30px; max-width: 720px; }
+.grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: calc(14px * var(--k)); padding: 20px; }
+.card h3 { margin: 0 0 8px; font-size: 17px; }
+.card p { margin: 0; color: var(--dim); font-size: 15.5px; }
+.card ul { margin: 12px 0 0; padding-left: 18px; color: var(--dim); font-size: 15.5px; }
+.card li { margin: 6px 0; }
+.grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; margin-top: 28px; }
+.fine { color: var(--faint); font-size: 14px; margin: 22px 0 0; max-width: 760px; }
+.cmp { width: 100%; border-collapse: collapse; table-layout: fixed; }
+.cmp th, .cmp td { text-align: left; padding: 13px 14px; border-bottom: 1px solid var(--line); vertical-align: top; width: 34%; }
+.cmp th { font-size: 17px; font-weight: 650; }
+.cmp td { color: var(--dim); font-size: 16px; }
+.cmp td:first-child { color: var(--ink); width: 32%; }
+.cmp .win1 { color: var(--ink); font-weight: 600; }
+.cmp .win1::before { content: "✓"; color: var(--ok); margin-right: 8px; }
+.card .k { font: 12px var(--mono); color: var(--faint); margin-bottom: 10px; }
+
+/* menu illustration */
+.menu-demo { display: grid; grid-template-columns: 1.1fr 1fr; gap: 28px; align-items: start; }
+.nsmenu { background: rgba(38,42,49,.96); border: 1px solid #3a404a; --r: 5px; --gap: 5px; border-radius: calc(var(--r) * var(--k) + var(--gap) + 1px); padding: var(--gap); font-size: 13.5px; color: #e9ecef; max-width: 420px; box-shadow: var(--lift); }
+.nsmenu div { padding: 4px 10px; border-radius: calc(var(--r) * var(--k)); }   /* same centre as the outer corner */
+.nsmenu .dis { color: #8d96a1; }
+.nsmenu .act:hover { background: #2f6fd6; color: #fff; }
+.nsmenu hr { border: 0; border-top: 1px solid #454c57; margin: 5px 8px; }
+.menu-pair { display: flex; align-items: flex-start; gap: 0; }
+.menu-pair .submenu { margin-top: 182px; margin-left: -6px; min-width: 230px; }
+.nsmenu .hdr { line-height: 1.35; padding-top: 6px; padding-bottom: 6px; color: #e9ecef; }
+.nsmenu .hdr .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: #34c759; margin-right: 8px; vertical-align: 1px; }
+.nsmenu .sec { color: #9aa3ad; font-weight: 400; }
+.nsmenu .small { font-size: 12px; padding-left: 16px; }
+.nsmenu .has-sub { display: flex; justify-content: space-between; }
+.nsmenu .has-sub.on { background: #2f6fd6; color: #fff; }
+.nsmenu .chev { opacity: .7; }
+.nsmenu .ck { display: inline-block; width: 18px; color: #e9ecef; }
+@media (max-width: 820px) { .menu-pair { flex-direction: column; } .menu-pair .submenu { margin: 8px 0 0 24px; } }
+.legend { list-style: none; padding: 0; margin: 0; }
+.legend li { display: flex; gap: 12px; align-items: flex-start; margin-bottom: 16px; color: var(--dim); }
+.legend svg { width: 22px; height: 22px; flex: none; margin-top: 2px; }
+.legend b { color: var(--ink); }
+kbd { font: 13px var(--mono); background: #1d222a; border: 1px solid #353c47; border-bottom-width: 2px; border-radius: calc(5px * var(--k)); padding: 1px 6px; color: var(--ink); }
+
+/* code */
+.code { position: relative; background: #07080a; border: 1px solid var(--line); border-radius: calc(12px * var(--k)); padding: 16px 84px 16px 18px; font: 14.5px/1.7 var(--mono); color: #d7dde4; overflow-x: auto; white-space: pre; }
+.code .c { color: var(--faint); }
+.copy { position: absolute; top: 10px; right: 10px; font: 12px var(--sans); color: var(--dim); background: var(--card); border: 1px solid var(--line); border-radius: calc(7px * var(--k)); padding: 4px 10px; cursor: pointer; }
+.steps { counter-reset: s; list-style: none; padding: 0; margin: 22px 0 0; }
+.steps li { counter-increment: s; position: relative; padding-left: 38px; margin-bottom: 12px; color: var(--dim); }
+.steps li::before { content: counter(s); position: absolute; left: 0; top: 1px; width: 24px; height: 24px; border-radius: 50%; background: var(--card); border: 1px solid var(--line); color: var(--ink); font-size: 13px; display: grid; place-items: center; }
+.steps b { color: var(--ink); }
+
+/* tables */
+.tbl { width: 100%; border-collapse: collapse; font-size: 15px; }
+.tbl th, .tbl td { text-align: left; padding: 11px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+.tbl th { color: var(--faint); font-weight: 600; font-size: 13px; text-transform: uppercase; letter-spacing: .6px; }
+.tbl td:first-child { color: var(--ink); white-space: nowrap; }
+.tbl td { color: var(--dim); }
+.tbl code, p code, li code { font: 13.5px var(--mono); color: #cfd6de; background: #1a1e25; padding: 1px 5px; border-radius: calc(4px * var(--k)); }
+.tbl code, p code, li code { overflow-wrap: anywhere; }
+.tbl td + td { overflow-wrap: anywhere; }
+.tbl td:nth-child(3) { white-space: nowrap; overflow-wrap: normal; }
+.pill { font: 12px var(--mono); padding: 2px 8px; border-radius: 99px; border: 1px solid; white-space: nowrap; }
+.pill.ok { color: var(--ok); border-color: #2f5f45; }
+.pill.open { color: var(--warn); border-color: #6b5628; }
+.scroll { overflow-x: auto; }
+
+.note { background: #17140c; border: 1px solid #4a3c1c; border-radius: calc(12px * var(--k)); padding: 18px 20px; color: #e6d7b3; }
+.note b { color: #f6e7c1; }
+footer { border-top: 1px solid var(--line); padding: 30px 0 50px; color: var(--faint); font-size: 14px; }
+
+@media (max-width: 820px) {
+  .screens, .grid3, .menu-demo { grid-template-columns: 1fr; }
+  .top nav { display: none; }
+  .hero { padding-top: 24px; }
+  .grid2 { grid-template-columns: 1fr; }
+  .cmp, .cmp tbody, .cmp tr, .cmp td { display: block; width: 100%; }
+  .cmp tr:first-child { display: none; }
+  .cmp tr { padding: 14px 0; border-bottom: 1px solid var(--line); }
+  .cmp td, .cmp td:first-child { border: 0; padding: 3px 0; width: 100%; }
+  .cmp td:first-child { font-weight: 600; }
+  .cmp td[data-l] { display: grid; grid-template-columns: 104px 1fr; }
+  .cmp td[data-l]::before { content: attr(data-l); color: var(--faint); font-weight: 400; margin: 0; }
+  .cmp td.win1::after { content: none; }
+  .tbl, .tbl tbody, .tbl tr, .tbl td { display: block; width: 100%; }
+  .tbl tr:first-child { display: none; }            /* header row */
+  .tbl tr { padding: 12px 0; border-bottom: 1px solid var(--line); }
+  .tbl td { border: 0; padding: 2px 0; }
+  .tbl td:first-child { white-space: normal; font-weight: 600; }
+  .code { padding: 44px 16px 16px; }
+}
+</style>
+</head>
+<body>
+
+<div class="wrap">
+  <header class="top">
+    <div class="brand">
+      <img src="icon.png" width="30" height="30" alt="">
+      TailCurtain
+    </div>
+    <nav><a href="#compare">Lock Screen?</a><a href="#how">How it works</a><a href="#options">Options</a><a href="#install">Install</a><a href="#measured">Measured</a><a href="https://github.com/gunsyswll/tailcurtain">GitHub</a></nav>
+  </header>
+
+  <div class="hero">
+    <p class="eyebrow">Lock the desk, not the Mac</p>
+    <h1>A black screen for the room.<br>A normal screen for you.</h1>
+    <p class="lead">Lock Screen closes the whole session: automation that clicks on the screen stops, and when you unlock from another device, the desk shows everything you do. TailCurtain closes only the desk. The Mac's own screens are black, its keyboard and trackpad do nothing, and everything else keeps working.</p>
+    <div class="cta">
+      <a class="btn primary" href="https://github.com/gunsyswll/tailcurtain/releases/latest/download/TailCurtain.dmg">Download for Mac</a>
+      <a class="btn" href="#install">How to install</a>
+      <a class="btn" href="https://github.com/gunsyswll/tailcurtain">View on GitHub</a>
+    </div>
+
+    <div class="screens">
+      <figure class="screen desk">
+        <div class="mac" role="img" aria-label="The Mac's own display: completely black">
+          <div class="menubar"></div>
+          <div class="black"><span>display gamma = 0</span></div>
+        </div>
+        <figcaption><b>At the desk.</b> Black, and nothing you press does anything.</figcaption>
+      </figure>
+      <figure class="screen remote">
+        <div class="mac" role="img" aria-label="The same Mac seen through a remote-desktop app: a normal desktop">
+          <div class="menubar">
+            <svg class="icon" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 18 18" fill="currentColor"><path opacity="0.32" d="M1.10 16.60C0.93 16.60 0.80 16.47 0.80 16.30L0.80 3.20C0.80 3.03 0.93 2.90 1.10 2.90L2.27 2.90C2.44 2.90 2.57 3.03 2.57 3.20L2.57 16.30C2.57 16.47 2.44 16.60 2.27 16.60ZM1.10 16.60"/><path opacity="0.32" d="M3.27 16.60C3.10 16.60 2.97 16.47 2.97 16.30L2.97 3.20C2.97 3.03 3.10 2.90 3.27 2.90L4.44 2.90C4.61 2.90 4.74 3.03 4.74 3.20L4.74 16.30C4.74 16.47 4.61 16.60 4.44 16.60ZM3.27 16.60"/><path opacity="0.32" d="M5.44 16.60C5.27 16.60 5.14 16.47 5.14 16.30L5.14 3.20C5.14 3.03 5.27 2.90 5.44 2.90L6.61 2.90C6.78 2.90 6.91 3.03 6.91 3.20L6.91 16.30C6.91 16.47 6.78 16.60 6.61 16.60ZM5.44 16.60"/><path opacity="0.32" d="M7.61 16.60C7.44 16.60 7.31 16.47 7.31 16.30L7.31 3.20C7.31 3.03 7.44 2.90 7.61 2.90L8.78 2.90C8.95 2.90 9.08 3.03 9.08 3.20L9.08 16.30C9.08 16.47 8.95 16.60 8.78 16.60ZM7.61 16.60"/><path opacity="0.32" d="M9.78 16.60C9.61 16.60 9.48 16.47 9.48 16.30L9.48 3.20C9.48 3.03 9.61 2.90 9.78 2.90L10.95 2.90C11.12 2.90 11.25 3.03 11.25 3.20L11.25 16.30C11.25 16.47 11.12 16.60 10.95 16.60ZM9.78 16.60"/><path opacity="0.32" d="M11.95 16.60C11.78 16.60 11.65 16.47 11.65 16.30L11.65 3.20C11.65 3.03 11.78 2.90 11.95 2.90L13.12 2.90C13.29 2.90 13.42 3.03 13.42 3.20L13.42 16.30C13.42 16.47 13.29 16.60 13.12 16.60ZM11.95 16.60"/><path opacity="0.32" d="M14.12 16.60C13.95 16.60 13.82 16.47 13.82 16.30L13.82 3.20C13.82 3.03 13.95 2.90 14.12 2.90L15.29 2.90C15.46 2.90 15.59 3.03 15.59 3.20L15.59 16.30C15.59 16.47 15.46 16.60 15.29 16.60ZM14.12 16.60"/><path d="M6.74 12.83C7.72 13.51 7.82 14.74 6.98 15.58C6.13 16.42 4.65 16.55 3.66 15.87C2.68 15.19 2.58 13.96 3.42 13.12C4.27 12.28 5.75 12.15 6.74 12.83"/><path d="M2.96 14.04L2.94 11.44L4.70 12.69ZM5.40 12.63L6.92 11.09L7.35 13.66ZM5.40 12.63"/><path d="M5.80 16.60L6.80 14.90C7.50 13.90 8.60 13.15 10.10 13.15C11.60 13.15 12.40 13.70 12.40 15.00C12.40 16.00 11.80 16.60 10.90 16.60ZM5.80 16.60"/><path d="M3.85 16.60C3.55 16.60 3.30 16.35 3.30 16.05L3.30 16.05C3.30 15.75 3.55 15.50 3.85 15.50L7.75 15.50C8.05 15.50 8.30 15.75 8.30 16.05L8.30 16.05C8.30 16.35 8.05 16.60 7.75 16.60ZM3.85 16.60"/><path d="M1.10 2.40C0.82 2.40 0.60 2.18 0.60 1.90L0.60 1.40C0.60 1.12 0.82 0.90 1.10 0.90L16.90 0.90C17.18 0.90 17.40 1.12 17.40 1.40L17.40 1.90C17.40 2.18 17.18 2.40 16.90 2.40ZM1.10 2.40"/><path d="M16.84 11.20C16.72 11.20 16.62 11.10 16.62 10.98L16.62 2.42C16.62 2.30 16.72 2.20 16.84 2.20L16.85 2.20C16.97 2.20 17.07 2.30 17.07 2.42L17.07 10.98C17.07 11.10 16.97 11.20 16.85 11.20ZM16.84 11.20"/><path d="M16.75 13.40C16.47 13.40 16.25 13.18 16.25 12.90L16.25 11.50C16.25 11.22 16.47 11.00 16.75 11.00L16.90 11.00C17.18 11.00 17.40 11.22 17.40 11.50L17.40 12.90C17.40 13.18 17.18 13.40 16.90 13.40ZM16.75 13.40"/></svg>
+            <span>Wed 15:12</span>
+          </div>
+          <div class="desktop">
+            <div class="win w1"><div class="bar"><i></i><i></i><i></i></div><div class="body"><div class="ln m"></div><div class="ln"></div><div class="ln s"></div><div class="ln m"></div><div class="ln"></div></div></div>
+            <div class="win w2"><div class="bar"><i></i><i></i><i></i></div><div class="term">$ ./nightly-job.sh
+fetch   ok
+render  ok
+publish ok
+done in 42s</div></div>
+            <svg class="cursor" viewBox="0 0 12 18" aria-hidden="true"><path d="M1 1v13.2l3.1-2.9 2 4.8 2.3-1-2-4.7h4.3z" fill="#000" stroke="#fff" stroke-linejoin="round"/></svg>
+          </div>
+        </div>
+        <figcaption><b>Through your remote-desktop app.</b> The same Mac, at the same moment.</figcaption>
+      </figure>
+    </div>
+    <p style="color:var(--faint);font-size:13px;margin:0">Illustration. The two views were checked side by side on a real Mac: see <a href="#measured">what was measured</a>.</p>
+  </div>
+</div>
+
+<section id="compare">
+  <div class="wrap">
+    <h2>Why not just lock the screen?</h2>
+    <p class="sub">Often you should. Locking does not stop background programs, and it is the safer choice. But it closes the screen for you and your automation too, not only for the room.</p>
+    <table class="cmp">
+      <tr><th></th><th>Lock Screen</th><th>TailCurtain</th></tr>
+      <tr><td>Background programs, downloads, servers</td><td data-l="Lock Screen">Keep running, as long as the Mac does not sleep</td><td data-l="TailCurtain">The same</td></tr>
+      <tr><td>Automation that clicks or types on the screen</td><td data-l="Lock Screen">Stops working: it meets the lock screen</td><td data-l="TailCurtain" class="win1">Keeps working</td></tr>
+      <tr><td>You work on the Mac remotely</td><td data-l="Lock Screen">After you unlock, the desk shows everything</td><td data-l="TailCurtain" class="win1">The desk stays black</td></tr>
+      <tr><td>Someone at the desk</td><td data-l="Lock Screen">Sees the lock screen, needs your password or fingerprint</td><td data-l="TailCurtain">Sees black, needs your fingerprint or a 6&#8209;digit code</td></tr>
+      <tr><td>Someone who wants to break in</td><td data-l="Lock Screen" class="win1">Built to stop them</td><td data-l="TailCurtain">Not built for that</td></tr>
+      <tr><td>If it crashes</td><td data-l="Lock Screen" class="win1">Stays locked</td><td data-l="TailCurtain">The desktop comes back until it restarts</td></tr>
+    </table>
+    <div class="grid2">
+      <div class="card"><h3>Use TailCurtain</h3><p>The Mac has to stay logged in, and nobody nearby should see or touch it.</p>
+        <ul><li>A script or an AI agent works on the screen around the clock.</li><li>You control a Mac at home or in the office from somewhere else, and the people around it should not watch.</li><li>The Mac is a server that also runs apps with windows.</li></ul></div>
+      <div class="card"><h3>Use Lock Screen</h3><p>You walk away from your laptop, in a café or at work, or nothing on the Mac needs the screen.</p>
+        <ul><li>It is a security feature of macOS. TailCurtain is a privacy screen against people passing by, and does not replace it.</li><li>Against theft, use FileVault.</li></ul></div>
+    </div>
+    <p class="fine">Some remote-desktop tools blank the desk too, but only while you are connected. Apple's <a href="https://support.apple.com/guide/remote-desktop/apdf8e09f5a9/mac">High Performance screen sharing</a> does when you sign in as the user who is logged in. TailCurtain is up all the time, connected or not.</p>
+  </div>
+</section>
+
+<section id="how">
+  <div class="wrap">
+    <h2>How it works</h2>
+    <p class="sub">If you know Linux: <code>vlock -a</code> for the Mac desktop. A small Swift app, no kernel extension, no virtual display, no second user account. If it quits or crashes, macOS gives the display and the keyboard back by itself, so it can never trap you at a dark screen.</p>
+    <div class="scroll">
+    <table class="tbl">
+      <tr><th>Piece</th><th>Mechanism</th></tr>
+      <tr><td>Blackout</td><td><code>CGSetDisplayTransferByTable</code> with an all-zero table, re-applied every second and on display changes (macOS resets gamma on wake). Restored with <code>CGDisplayRestoreColorSyncSettings</code>.</td></tr>
+      <tr><td>Input filter</td><td><code>CGEventTap</code> on its own thread, kept ahead of other apps' filters. An event is treated as the desk when its source state is the HID system state <b>and</b> it has no sending process (<code>eventSourceUnixProcessID == 0</code>). Everything else passes.</td></tr>
+      <tr><td>Touch ID</td><td>Any desk key or trackpad touch opens a Touch ID prompt (<code>LAContext</code>, biometrics only) drawn inside a full-screen black window with Apple's embedded <code>LAAuthenticationView</code>, so no system panel pops up. Success pauses the curtain without locking, so automation keeps running.</td></tr>
+      <tr><td>Authenticator code</td><td>Optional: the 6-digit code from Google Authenticator or any TOTP app (RFC 6238), checked on this Mac without a network. Digits are read by the input tap and still dropped, so nothing typed at the desk reaches another app. A code works once; five wrong ones stop codes for 5 minutes, then longer. The key is in the login keychain.</td></tr>
+      <tr><td>Desk combo</td><td><kbd>⌃⌥⌘L</kbd> locks the Mac and pauses the curtain: the password fallback. Honoured from any hardware-state event, so the person at the desk always has a way back.</td></tr>
+      <tr><td>Lock</td><td><code>SACLockScreenImmediate</code> from the system's <code>login.framework</code>.</td></tr>
+      <tr><td>Viewer count</td><td>A <code>libproc</code> socket scan of your remote-desktop app for established connections. Shown in the menu only; the curtain does not depend on it.</td></tr>
+    </table>
+    </div>
+  </div>
+</section>
+
+<section id="menu">
+  <div class="wrap">
+    <h2>Lives in the menu bar</h2>
+    <p class="sub">No Dock icon. One glance tells you whether the curtain is up.</p>
+    <div class="menu-demo">
+      <div class="menu-pair">
+      <div class="nsmenu" aria-label="TailCurtain menu">
+        <div class="dis hdr"><span class="dot"></span><b>TailCurtain</b> <span class="sec">On</span><br><span class="sec small">Screen black · desk input blocked</span></div>
+        <hr>
+        <div class="act has-sub on">Pause<span class="chev">›</span></div>
+        <div class="act">Lock Screen Now</div>
+        <hr>
+        <div class="act">Settings…</div>
+        <div class="act">Check Setup…</div>
+        <div class="act has-sub">Activity<span class="chev">›</span></div>
+        <hr>
+        <div class="dis">Desk: any key + Touch ID · ⌃⌥⌘L locks</div>
+        <div class="act">About TailCurtain 1.0.0</div>
+        <div class="act">Quit TailCurtain</div>
+      </div>
+      <div class="nsmenu submenu" aria-label="Pause submenu">
+        <div class="act">5 Minutes</div>
+        <div class="act">15 Minutes</div>
+        <div class="act">30 Minutes</div>
+        <div class="act">1 Hour</div>
+        <div class="act">2 Hours</div>
+        <div class="act">Until Resumed</div>
+        <hr>
+        <div class="act">Custom…</div>
+      </div>
+      </div>
+      <ul class="legend">
+        <li><svg class="mk" aria-hidden="true" style="width:22px;height:22px;flex:none;margin-top:2px" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 18 18" fill="currentColor"><path opacity="0.32" d="M1.10 16.60C0.93 16.60 0.80 16.47 0.80 16.30L0.80 3.20C0.80 3.03 0.93 2.90 1.10 2.90L2.27 2.90C2.44 2.90 2.57 3.03 2.57 3.20L2.57 16.30C2.57 16.47 2.44 16.60 2.27 16.60ZM1.10 16.60"/><path opacity="0.32" d="M3.27 16.60C3.10 16.60 2.97 16.47 2.97 16.30L2.97 3.20C2.97 3.03 3.10 2.90 3.27 2.90L4.44 2.90C4.61 2.90 4.74 3.03 4.74 3.20L4.74 16.30C4.74 16.47 4.61 16.60 4.44 16.60ZM3.27 16.60"/><path opacity="0.32" d="M5.44 16.60C5.27 16.60 5.14 16.47 5.14 16.30L5.14 3.20C5.14 3.03 5.27 2.90 5.44 2.90L6.61 2.90C6.78 2.90 6.91 3.03 6.91 3.20L6.91 16.30C6.91 16.47 6.78 16.60 6.61 16.60ZM5.44 16.60"/><path opacity="0.32" d="M7.61 16.60C7.44 16.60 7.31 16.47 7.31 16.30L7.31 3.20C7.31 3.03 7.44 2.90 7.61 2.90L8.78 2.90C8.95 2.90 9.08 3.03 9.08 3.20L9.08 16.30C9.08 16.47 8.95 16.60 8.78 16.60ZM7.61 16.60"/><path opacity="0.32" d="M9.78 16.60C9.61 16.60 9.48 16.47 9.48 16.30L9.48 3.20C9.48 3.03 9.61 2.90 9.78 2.90L10.95 2.90C11.12 2.90 11.25 3.03 11.25 3.20L11.25 16.30C11.25 16.47 11.12 16.60 10.95 16.60ZM9.78 16.60"/><path opacity="0.32" d="M11.95 16.60C11.78 16.60 11.65 16.47 11.65 16.30L11.65 3.20C11.65 3.03 11.78 2.90 11.95 2.90L13.12 2.90C13.29 2.90 13.42 3.03 13.42 3.20L13.42 16.30C13.42 16.47 13.29 16.60 13.12 16.60ZM11.95 16.60"/><path opacity="0.32" d="M14.12 16.60C13.95 16.60 13.82 16.47 13.82 16.30L13.82 3.20C13.82 3.03 13.95 2.90 14.12 2.90L15.29 2.90C15.46 2.90 15.59 3.03 15.59 3.20L15.59 16.30C15.59 16.47 15.46 16.60 15.29 16.60ZM14.12 16.60"/><path d="M6.74 12.83C7.72 13.51 7.82 14.74 6.98 15.58C6.13 16.42 4.65 16.55 3.66 15.87C2.68 15.19 2.58 13.96 3.42 13.12C4.27 12.28 5.75 12.15 6.74 12.83"/><path d="M2.96 14.04L2.94 11.44L4.70 12.69ZM5.40 12.63L6.92 11.09L7.35 13.66ZM5.40 12.63"/><path d="M5.80 16.60L6.80 14.90C7.50 13.90 8.60 13.15 10.10 13.15C11.60 13.15 12.40 13.70 12.40 15.00C12.40 16.00 11.80 16.60 10.90 16.60ZM5.80 16.60"/><path d="M3.85 16.60C3.55 16.60 3.30 16.35 3.30 16.05L3.30 16.05C3.30 15.75 3.55 15.50 3.85 15.50L7.75 15.50C8.05 15.50 8.30 15.75 8.30 16.05L8.30 16.05C8.30 16.35 8.05 16.60 7.75 16.60ZM3.85 16.60"/><path d="M1.10 2.40C0.82 2.40 0.60 2.18 0.60 1.90L0.60 1.40C0.60 1.12 0.82 0.90 1.10 0.90L16.90 0.90C17.18 0.90 17.40 1.12 17.40 1.40L17.40 1.90C17.40 2.18 17.18 2.40 16.90 2.40ZM1.10 2.40"/><path d="M16.84 11.20C16.72 11.20 16.62 11.10 16.62 10.98L16.62 2.42C16.62 2.30 16.72 2.20 16.84 2.20L16.85 2.20C16.97 2.20 17.07 2.30 17.07 2.42L17.07 10.98C17.07 11.10 16.97 11.20 16.85 11.20ZM16.84 11.20"/><path d="M16.75 13.40C16.47 13.40 16.25 13.18 16.25 12.90L16.25 11.50C16.25 11.22 16.47 11.00 16.75 11.00L16.90 11.00C17.18 11.00 17.40 11.22 17.40 11.50L17.40 12.90C17.40 13.18 17.18 13.40 16.90 13.40ZM16.75 13.40"/></svg><span><b>Curtain on.</b> Screen black, desk input blocked.</span></li>
+        <li><svg class="mk" aria-hidden="true" style="width:22px;height:22px;flex:none;margin-top:2px" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 18 18" fill="currentColor"><path d="M5.00 16.55L5.21 16.54L5.42 16.53L5.63 16.52L5.85 16.50L6.07 16.48L6.30 16.45L6.52 16.41L6.75 16.36L6.97 16.30L7.20 16.23L7.43 16.15L7.65 16.05L7.87 15.94L8.08 15.82L8.29 15.68L8.48 15.52L8.67 15.35L8.84 15.16L9.00 14.96L9.15 14.74L9.27 14.52L9.37 14.27L9.46 14.02L9.51 13.76L9.54 13.49L9.54 13.22L9.51 12.95L9.45 12.69L9.36 12.43L9.26 12.21L9.26 12.21C9.12 11.90 8.75 11.76 8.43 11.91C8.12 12.05 7.98 12.42 8.12 12.74C8.12 12.74 8.12 12.74 8.12 12.74L8.12 12.74L8.19 12.88L8.22 13.01L8.24 13.13L8.24 13.26L8.24 13.39L8.21 13.52L8.18 13.65L8.13 13.78L8.06 13.90L7.99 14.02L7.91 14.13L7.81 14.23L7.71 14.33L7.59 14.43L7.47 14.51L7.34 14.59L7.20 14.66L7.06 14.72L6.91 14.77L6.76 14.82L6.60 14.86L6.44 14.89L6.27 14.91L6.10 14.93L5.93 14.95L5.75 14.95L5.57 14.96L5.38 14.96L5.19 14.95L5.00 14.95ZM5.00 16.55"/><path d="M1.10 2.40C0.82 2.40 0.60 2.18 0.60 1.90L0.60 1.40C0.60 1.12 0.82 0.90 1.10 0.90L16.90 0.90C17.18 0.90 17.40 1.12 17.40 1.40L17.40 1.90C17.40 2.18 17.18 2.40 16.90 2.40ZM1.10 2.40"/><path d="M16.84 6.60C16.72 6.60 16.62 6.50 16.62 6.38L16.62 2.42C16.62 2.30 16.72 2.20 16.84 2.20L16.85 2.20C16.97 2.20 17.07 2.30 17.07 2.42L17.07 6.38C17.07 6.50 16.97 6.60 16.85 6.60ZM16.84 6.60"/><path d="M16.75 8.80C16.47 8.80 16.25 8.58 16.25 8.30L16.25 6.90C16.25 6.62 16.47 6.40 16.75 6.40L16.90 6.40C17.18 6.40 17.40 6.62 17.40 6.90L17.40 8.30C17.40 8.58 17.18 8.80 16.90 8.80ZM16.75 8.80"/><path d="M1.35 16.60C1.16 16.60 1.00 16.44 1.00 16.25L1.00 3.25C1.00 3.06 1.16 2.90 1.35 2.90L1.50 2.90C1.69 2.90 1.85 3.06 1.85 3.25L1.85 16.25C1.85 16.44 1.69 16.60 1.50 16.60ZM1.35 16.60"/><path d="M2.65 16.60C2.46 16.60 2.30 16.44 2.30 16.25L2.30 3.25C2.30 3.06 2.46 2.90 2.65 2.90L2.80 2.90C2.99 2.90 3.15 3.06 3.15 3.25L3.15 16.25C3.15 16.44 2.99 16.60 2.80 16.60ZM2.65 16.60"/><path d="M3.95 16.60C3.76 16.60 3.60 16.44 3.60 16.25L3.60 3.25C3.60 3.06 3.76 2.90 3.95 2.90L4.10 2.90C4.29 2.90 4.45 3.06 4.45 3.25L4.45 16.25C4.45 16.44 4.29 16.60 4.10 16.60ZM3.95 16.60"/><path d="M5.25 16.60C5.06 16.60 4.90 16.44 4.90 16.25L4.90 3.25C4.90 3.06 5.06 2.90 5.25 2.90L5.40 2.90C5.59 2.90 5.75 3.06 5.75 3.25L5.75 16.25C5.75 16.44 5.59 16.60 5.40 16.60ZM5.25 16.60"/></svg><span><b>Paused.</b> The blinds are drawn aside and a short tail wags behind them; now and then the cat walks out for a look. From the menu (5 min to 2 hours, until resumed, or any number of minutes) or by the desk combo; the menu says when it comes back.</span></li>
+        <li><svg viewBox="0 0 24 24" fill="none" stroke="#f2c46d" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l10 18H2z"/><path d="M12 10v5M12 18v.5" stroke-linecap="round"/></svg><span><b>Needs Accessibility.</b> Nothing is blacked out until the permission is granted.</span></li>
+        <li><span style="width:22px;flex:none"></span><span><b>At the desk:</b> tap any key, then touch Touch ID. The desk works until it has been idle for 5 minutes. No Touch ID? <kbd>⌃⌥⌘L</kbd> locks the Mac and you use your password.</span></li>
+      </ul>
+    </div>
+    <p style="color:var(--faint);font-size:13px;margin:22px 0 0">Illustration of the real menu (same entries as the app); Pause is open on the right.</p>
+  </div>
+</section>
+
+<section id="options">
+  <div class="wrap">
+    <h2>Options, borrowed from vlock</h2>
+    <p class="sub">Each one is a switch or an input field in the Settings window (menu → Settings…) and a line in <code>~/.config/tailcurtain/config</code>. Changes apply within a second.</p>
+    <div class="scroll">
+    <table class="tbl">
+      <tr><th>Option</th><th>What it does</th><th>vlock</th></tr>
+      <tr><td>Block system shortcuts</td><td>Catches input at the HID level, before WindowServer acts on system shortcuts. Without it, a screenshot shortcut (⇧⌘3/4/5) at the desk would save the real desktop, because screenshots read the framebuffer, not the black display.</td><td><code>-s</code></td></tr>
+      <tr><td>Touch ID at the desk</td><td>A key or trackpad touch opens the Touch ID prompt. Off: the desk only gets the cover message.</td><td>prompt</td></tr>
+      <tr><td>Authenticator</td><td>Scan a QR code once, then a 6-digit code unlocks at the desk as well as Touch ID.</td><td>second auth method</td></tr>
+      <tr><td>Desk alerts</td><td>Runs your <code>notify_command</code> (Slack, Discord, ntfy, a mail script…) when someone at the desk wakes the curtain, fails Touch ID or uses the lock combo. Rate-limited.</td><td>auth log</td></tr>
+      <tr><td>Message on cover</td><td>Shows your <code>cover_message</code> (for example "Server running. Please do not touch.") when the desk is touched.</td><td><code>VLOCK_MESSAGE</code></td></tr>
+      <tr><td>Timeouts</td><td><code>prompt_timeout</code> for the Touch ID prompt, <code>pause_idle</code> before a desk pause ends.</td><td><code>VLOCK_PROMPT_TIMEOUT</code></td></tr>
+    </table>
+    </div>
+    <div class="code" id="cfg" style="margin-top:22px"><button class="copy" type="button" data-copy="cfg">Copy</button><span class="c"># ~/.config/tailcurtain/config</span>
+touch_id = on
+block_system_shortcuts = on
+desk_alerts = on
+notify_command = ~/bin/notify
+show_cover_message = on
+cover_message = Server running. Please do not touch.
+pause_idle = 300
+tail_wag = on
+prompt_timeout = 30</div>
+  </div>
+</section>
+
+<section id="install">
+  <div class="wrap">
+    <h2>Install</h2>
+    <p class="sub">macOS 13 or later. Tested on macOS 27 with Apple silicon; also built for Intel, not tried there yet.</p>
+    <ol class="steps">
+      <li><b>Download <a href="https://github.com/gunsyswll/tailcurtain/releases/latest/download/TailCurtain.dmg">TailCurtain.dmg</a></b>, open it, and drag TailCurtain to Applications.</li>
+      <li><b>Open it from Applications.</b> The app is not notarized by Apple, so the first time macOS says <i>“TailCurtain” Not Opened</i>. Click Done, then go to System Settings → Privacy &amp; Security, scroll down and click <b>Open Anyway</b>. Apple only removes this step for members of its developer program (US$99 a year).</li>
+      <li><b>Follow the setup window.</b> It takes you to the Accessibility switch and ticks off each step as it detects it: Accessibility, start at login, Touch ID, your remote-desktop app, and a 15-second try. The screen stays on until you press <b>Turn On the Curtain</b>.</li>
+      <li><b>Check from your remote-desktop app.</b> You should see the normal desktop while the Mac's own display is dark.</li>
+    </ol>
+    <h3 style="margin:34px 0 10px">Or build it yourself</h3>
+    <p class="sub" style="margin-bottom:16px">No warning from macOS this way. Needs the Xcode command line tools (<code>xcode-select --install</code>).</p>
+    <div class="code" id="cmd"><button class="copy" type="button" data-copy="cmd">Copy</button>git clone https://github.com/gunsyswll/tailcurtain.git
+cd tailcurtain
+./install.sh</div>
+    <p style="color:var(--dim)">To remove it, quit TailCurtain from its menu and drag it to the Trash. Updates and details are in the <a href="https://github.com/gunsyswll/tailcurtain#install">README</a>.</p>
+  </div>
+</section>
+
+<section id="measured">
+  <div class="wrap">
+    <h2>What was measured</h2>
+    <p class="sub">On one Mac (Apple M5 Max, macOS 27), 2026-12-30 to 2027-01-01. What this page says about TailCurtain is limited to these; Lock Screen itself was not measured.</p>
+    <div class="scroll">
+    <table class="tbl">
+      <tr><th>Check</th><th>Result</th><th></th></tr>
+      <tr><td>Remote view during blackout</td><td>Normal, watched live through TailRemote for 20 seconds.</td><td><span class="pill ok">pass</span></td></tr>
+      <tr><td>Blackout and restore</td><td>Gamma read back black while on; restored after SIGTERM, menu Quit and <code>kill -9</code>.</td><td><span class="pill ok">pass</span></td></tr>
+      <tr><td>Remote-desktop input</td><td>TailRemote and RustDesk inject with source state 0 and their own PID: pass, also with the HID-level tap on.</td><td><span class="pill ok">pass</span></td></tr>
+      <tr><td>Local automation</td><td><code>agent-desktop --headed</code> posts with the HID state but its own PID: passes (37 of 37 test events).</td><td><span class="pill ok">pass</span></td></tr>
+      <tr><td>Forged desk input</td><td>Setting the PID field to 0 is overwritten by the system with the sender's real PID.</td><td><span class="pill ok">pass</span></td></tr>
+      <tr><td>Desk combo</td><td>Pauses, is swallowed while the curtain is up, and the curtain returns after the idle window.</td><td><span class="pill ok">pass</span></td></tr>
+      <tr><td>Touch ID prompt</td><td>Black cover above the menu bar, Dock and notifications, with the embedded Touch ID view and no system panel in the window list; display un-blacked while open; cancelled at the timeout and blackout restored.</td><td><span class="pill ok">pass</span></td></tr>
+      <tr><td>Options</td><td>Each switch toggled from the menu and from the file: tap moved between HID and session level, cover message shown with Touch ID off, alerts delivered and rate-limited.</td><td><span class="pill ok">pass</span></td></tr>
+      <tr><td>Menu</td><td>On → pause 5 min → resume → quit, each checked by gamma read-back.</td><td><span class="pill ok">pass</span></td></tr>
+      <tr><td>System shortcuts at the desk</td><td>⇧⌘3, ⇧⌘5, Force Quit, Spotlight and trackpad swipes pressed under the curtain: nothing happened, no screenshot file.</td><td><span class="pill ok">pass</span></td></tr>
+      <tr><td>Real fingerprint</td><td>A real finger on Touch ID at the desk paused the curtain.</td><td><span class="pill ok">pass</span></td></tr>
+      <tr><td>Real fingerprint, embedded view</td><td>The same with the embedded Touch ID view instead of the system panel; esc cancels it.</td><td><span class="pill ok">pass</span></td></tr>
+      <tr><td>Real desk input</td><td>Mouse and keys at the desk report the HID state and PID 0: blocked, and they open the Touch ID prompt. Other Macs are not measured yet; check with <code>TC_LEARN=1</code>.</td><td><span class="pill ok">pass</span></td></tr>
+      <tr><td>Lid and monitor</td><td>Lid closed and opened, an external monitor plugged in and pulled out: a separate program watching every screen never found the desktop visible.</td><td><span class="pill ok">pass</span></td></tr>
+      <tr><td>Typing into a password field</td><td>macOS hides these keys from every filter. One character reached the field before the cover was up and took the keyboard.</td><td><span class="pill open">known limit</span></td></tr>
+    </table>
+    </div>
+  </div>
+</section>
+
+<section id="recovery">
+  <div class="wrap">
+    <h2>If something goes wrong</h2>
+    <p class="sub">vlock warns that a locked console can need a hard reset. TailCurtain is built the other way round: it fails open.</p>
+    <ol class="steps">
+      <li><b>Crash or quit:</b> macOS gives the display and input back by itself. Verified with <code>kill -9</code>.</li>
+      <li><b>From another machine:</b> <code>ssh</code> in and run <code>launchctl bootout gui/$(id -u)/local.tailcurtain</code>, or <code>./uninstall.sh</code>.</li>
+      <li><b>From your remote-desktop view:</b> menu bar icon → Pause, or Quit TailCurtain.</li>
+      <li><b>At the desk without Touch ID or a code:</b> <kbd>⌃⌥⌘L</kbd> locks the Mac; unlock with your password.</li>
+      <li><b>No Accessibility permission:</b> it never blacks out the screen without a working input filter.</li>
+    </ol>
+  </div>
+</section>
+
+<section id="limits">
+  <div class="wrap">
+    <h2>What it is not</h2>
+    <div class="note"><b>A privacy convenience, not a security boundary.</b> It keeps a passer-by from watching or typing. It does not stop malicious software on the Mac (any local process can post input), and it does nothing against theft. Use FileVault and a strong login password for that.</div>
+  </div>
+</section>
+
+<section id="support">
+  <div class="wrap">
+    <h2>Support</h2>
+    <p class="sub">TailCurtain is free. What helps is a <a href="https://github.com/gunsyswll/tailcurtain/issues">bug report</a>, or a note that it works on your Mac, above all from an Intel Mac.</p>
+  </div>
+</section>
+
+<section id="credits">
+  <div class="wrap">
+    <h2>Credits</h2>
+    <p class="sub" style="margin-bottom:0">The gamma blackout and the event-source filter are derived from <a href="https://github.com/acamarata/curtain">acamarata/curtain</a> (MIT, © Aric Camarata), which does this for Apple Screen Sharing sessions. TailCurtain adds the always-on server mode, the process-ID rule that lets automation through, and support for any remote-desktop tool. MIT licensed.</p>
+  </div>
+</section>
+
+<div class="wrap">
+  <footer>TailCurtain · MIT License · <a href="https://github.com/gunsyswll/tailcurtain">github.com/gunsyswll/tailcurtain</a></footer>
+</div>
+
+<script>
+document.querySelectorAll('.copy').forEach(function (b) {
+  b.addEventListener('click', function () {
+    var el = document.getElementById(b.dataset.copy);
+    var text = el.innerText.replace(/^Copy\s*/, '').trim();
+    var done = function () { b.textContent = 'Copied'; setTimeout(function () { b.textContent = 'Copy'; }, 1500); };
+    try { navigator.clipboard.writeText(text).then(done, function () {}); } catch (e) {}
+  });
+});
+</script>
+</body>
+</html>

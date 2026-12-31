@@ -1,0 +1,10 @@
+# Changelog
+
+## 1.0.0 — 2027-01-01
+First release.
+
+- The Mac's own screens are black and its keyboard and trackpad do nothing, while automation and remote desktops keep working.
+- Unlock at the desk with Touch ID or a 6-digit authenticator code. ⌃⌥⌘L locks the Mac and lets you use the password.
+- Stays closed when the lid moves, a monitor comes or goes, or someone types while a password field is open. "What it does not stop" in the README has the limits.
+- Menu bar app with a setup window that checks each step live, a Settings window, pause, and optional alerts when someone touches the desk.
+- Install from a disk image, or build from source. macOS 13 or later, Apple silicon and Intel (Intel not tried yet).
