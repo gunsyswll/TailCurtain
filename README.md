@@ -6,9 +6,9 @@
 
 TailCurtain is a menu bar app for a Mac that has to stay logged in: an AI agent or a script clicks around on it all day, or you work on it from somewhere else. It turns the Mac's own screens black and blocks its keyboard and trackpad. The session behind them stays open, so automation keeps clicking and your remote-desktop view looks normal. At the desk, your fingerprint opens it again.
 
-![Left, a MacBook at the desk; right, the same Mac in a remote view. The curtain turns the desk black while an AI agent keeps clicking in the remote view. A key press brings up a Touch ID prompt, and a fingerprint gives the desk back](docs/demo.gif)
+![Left, a MacBook at the desk; right, the same Mac in a remote view. The curtain turns the desk black while an AI agent keeps clicking in the remote view. Any key or a touch on the trackpad brings up a Touch ID prompt, and a fingerprint gives the desk back](docs/demo.gif)
 
-*The desk goes black, the agent keeps working. Someone presses a key: they get a fingerprint prompt and nothing else.*
+*The desk goes black, the agent keeps working. Whatever someone presses or touches there, all they get is a fingerprint prompt.*
 
 ## Lock Screen or TailCurtain?
 
@@ -31,11 +31,11 @@ Lock Screen closes the whole session. Anything that clicks or types on the scree
 
 Some remote-desktop tools can blank the desk too, but only while you are connected. Apple's [High Performance screen sharing](https://support.apple.com/guide/remote-desktop/apdf8e09f5a9/mac) does when you sign in as the user who is logged in. TailCurtain is up all the time, connected or not. Tested with TailRemote and RustDesk.
 
-## The cat in the menu bar
+## In the menu bar
 
-![The menu bar icon, enlarged. Curtain on: a cat asleep behind closed blinds. Paused: its tail wags beside the open blinds, then the cat walks out, looks around and goes back. Someone at the desk: a fingerprint](docs/cat.gif)
+![The menu bar icon, enlarged. Curtain on: closed blinds. Paused: open blinds. Someone at the desk: a fingerprint](docs/cat.gif)
 
-*The menu bar icon, enlarged. It tells you the state without opening the menu, and keeps still if you use Reduce Motion.*
+*The menu bar icon, enlarged. It tells you the state without opening the menu.*
 
 ## Set up in five steps
 
@@ -51,7 +51,7 @@ The setup window ticks off each step live. The screen never goes black before yo
 
 - **Local screen black, remote view normal**: remote-desktop tools still see the real desktop.
 - **Desk input blocked, remote and automation input passes**: also blocks system shortcuts at the desk, such as screenshots and Force Quit.
-- **Touch ID at the desk**: press any key, touch the sensor. The desk is yours until it has been idle for 5 minutes, and nothing was locked.
+- **Touch ID at the desk**: press any key, click or touch the trackpad, then touch the sensor. The desk is yours until it has been idle for 5 minutes, and nothing was locked.
 - **Or a 6-digit code**: from Google Authenticator or a similar app, for when Touch ID does not work or there is none. Checked offline.
 - **Or your password**: <kbd>⌃⌥⌘L</kbd> locks the Mac and pauses the curtain.
 - **Pause from the menu**: 5 minutes to 2 hours, a time you choose, or until you resume. The menu also shows how many remote viewers are connected.
@@ -109,7 +109,7 @@ cd TailCurtain
 
 ## Using it
 
-At the desk, press any key or touch the trackpad, then put your finger on Touch ID. While the prompt is up, a remote viewer sees the black cover too, and clicks from automation do not get through. It closes after 30 seconds, or with esc.
+At the desk, press any key, click or touch the trackpad, then put your finger on Touch ID. While the prompt is up, a remote viewer sees the black cover too, and clicks from automation do not get through. It closes after 30 seconds, or with esc.
 
 Quitting from the menu lasts until the next login; after a crash the app starts again. A ⚠ in the menu bar means the Accessibility permission is missing and nothing is blacked out.
 

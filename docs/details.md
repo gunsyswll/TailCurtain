@@ -42,7 +42,7 @@ Every option is a switch or an input field in the Settings window (menu → Sett
 | `show_cover_message` + `cover_message` | Text on the cover when the desk is touched. | `VLOCK_MESSAGE` |
 | `prompt_timeout`, `pause_idle` | Touch ID prompt timeout; desk-idle seconds before a desk pause ends. | `VLOCK_PROMPT_TIMEOUT` |
 | `desk_helpers` | Apps that turn trackpad touches into clicks or keys of their own (MiddleClick, BetterTouchTool…). Their events count as the desk. File only. | |
-| `tail_wag` | The cat in the menu bar icon moves while the curtain is paused: its tail wags, and now and then it walks out for a look. Still when macOS Reduce Motion is on. | |
+| `tail_wag` | Animate the menu bar icon while the curtain is paused. Still when macOS Reduce Motion is on. | |
 | `learn` | Log every distinct event source / sender pid (use once on a new Mac). | |
 | `remote_bundle`, `remote_port` | Remote-desktop app whose viewers the menu counts. | |
 

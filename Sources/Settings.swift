@@ -155,7 +155,7 @@ final class SettingsWindow: NSObject, NSWindowDelegate, NSTextFieldDelegate {
             ])),
             ("Menu bar", column([
                 checkbox("tail_wag", "Let the cat move while the curtain is paused"),
-                note("Its tail wags, and now and then it walks out for a look. Stays still when Reduce Motion is on in System Settings."),
+                note("Stays still when Reduce Motion is on in System Settings."),
             ])),
         ])
         let alerts = page([

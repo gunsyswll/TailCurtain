@@ -131,8 +131,7 @@ struct Config {
         # seconds of no desk input before a desk pause ends / before the Touch ID prompt gives up
         pause_idle = \(Int(pauseIdle))
         prompt_timeout = \(Int(promptTimeout))
-        # menu bar icon while the curtain is paused: the tail wags and now and then the cat walks out for a
-        # look (still when macOS Reduce Motion is on)
+        # animate the menu bar icon while the curtain is paused (still when macOS Reduce Motion is on)
         tail_wag = \(b(tailWag))
         # log every distinct (event source, sender pid) pair: use once on a new Mac
         learn = \(b(learn))
