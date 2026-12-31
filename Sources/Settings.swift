@@ -341,7 +341,7 @@ final class SettingsWindow: NSObject, NSWindowDelegate, NSTextFieldDelegate {
         NSWorkspace.shared.open(URL(fileURLWithPath: configFile))
     }
     @objc private func showLogFile() { NSWorkspace.shared.open(URL(fileURLWithPath: logFile)) }
-    @objc private func openWebsite() { NSWorkspace.shared.open(URL(string: "https://github.com/gunsyswll/tailcurtain")!) }
+    @objc private func openWebsite() { NSWorkspace.shared.open(URL(string: "https://github.com/gunsyswll/TailCurtain")!) }
 
     func windowWillClose(_ n: Notification) { window?.makeFirstResponder(nil) }   // commit a field being edited
 }

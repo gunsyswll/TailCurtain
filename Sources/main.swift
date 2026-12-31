@@ -1345,7 +1345,7 @@ final class MenuBar: NSObject, NSMenuDelegate {
     @objc func lockNow() { lockScreen() }
     @objc func openSetup() { setup.show() }
     @objc func showLog() { NSWorkspace.shared.open(URL(fileURLWithPath: logFile)) }
-    @objc func about() { NSWorkspace.shared.open(URL(string: "https://github.com/gunsyswll/tailcurtain")!) }
+    @objc func about() { NSWorkspace.shared.open(URL(string: "https://github.com/gunsyswll/TailCurtain")!) }
     @objc func quit() {
         curtain.closeCover()
         restoreDisplays()

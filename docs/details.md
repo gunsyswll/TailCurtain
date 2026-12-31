@@ -1,0 +1,71 @@
+# TailCurtain in detail
+
+How it works, every option, and what was measured. The short version is in the [README](../README.md).
+
+If you know Linux: this is `vlock -a` for the Mac desktop.
+
+## How it works
+
+| Piece | Mechanism |
+| --- | --- |
+| Blackout | `CGSetDisplayTransferByTable` with an all-zero table, re-applied every second and on display changes (macOS resets gamma on wake). `CGDisplayRestoreColorSyncSettings` on stop. |
+| Input filter | `CGEventTap` at the HID level (session level with `block_system_shortcuts` off), kept in front of other apps' filters. Drops events with `eventSourceStateID == 1` (HID system state) **and** `eventSourceUnixProcessID == 0`. Everything else passes. |
+| Desk combo | ⌃⌥⌘L is honoured from any HID-state event, so the person at the desk always has a way back even if their input carried a process ID. |
+| Touch ID | Desk input while curtained opens `LAContext.evaluatePolicy(.deviceOwnerAuthenticationWithBiometrics)` with an `LAAuthenticationView` inside a full-screen black window (gamma restored so it is visible), so macOS shows no Touch ID panel of its own. Desk input stays blocked; esc cancels. Success pauses without locking. |
+| Authenticator code | RFC 6238 TOTP (SHA-1, 6 digits, 30 s, one step of clock drift either way), computed locally. The input tap reads digits, Delete, Return and esc by key position while the prompt is up, and still drops every event. The key is stored in the login keychain, readable only by an app with the same signature: a rebuild signed with the same certificate keeps it, an ad hoc rebuild has to set it up again. The prompt closes after `prompt_timeout` without typing, 2 minutes at most. |
+| Lock | `SACLockScreenImmediate` from the private `login.framework`. |
+| Viewer count | `libproc` socket scan of the remote-desktop app (TailRemote by default) for ESTABLISHED TCP on its port. Shown in the menu only. |
+
+Environment variables in the LaunchAgent:
+
+| Variable | Default | Meaning |
+| --- | --- | --- |
+| `TC_PAUSE_IDLE` | `300` | Desk-idle seconds before a desk pause ends |
+| `TC_REMOTE_BUNDLE` | `com.reddawn.tailremote` | Remote-desktop app whose viewers are counted |
+| `TC_REMOTE_PORT` | `17581` | Its local port |
+| `TC_LEARN` | off | Log every distinct (event source, process) pair: use on a new Mac to check the filter |
+| `TC_PROMPT_TIMEOUT` | `30` | Seconds before an unanswered Touch ID prompt gives up |
+| `TC_NO_LOCK` | off | Test hook, only in builds with `-D TEST_HOOKS`: the desk combo pauses without locking |
+| `TC_TEST_HOOKS` | off | Test hook, only in builds with `-D TEST_HOOKS`: `SIGUSR1` opens the Touch ID prompt as if the desk woke it |
+
+## Options
+
+The names in the last column are the matching options of `vlock`.
+
+Every option is a switch or an input field in the Settings window (menu → Settings…) and a line in `~/.config/tailcurtain/config`; changes apply within a second. Environment variables `TC_<KEY>` override the file.
+
+| Option | What it does | vlock |
+| --- | --- | --- |
+| `block_system_shortcuts` | Catch input at the HID level, before WindowServer acts on system shortcuts. Without it a screenshot shortcut (⇧⌘3/4/5) at the desk would save the real desktop. | `-s` |
+| `touch_id` | Desk key/trackpad → Touch ID prompt. Off: the desk only sees the cover message. | prompt |
+| `desk_alerts` + `notify_command` | Run your command with one message argument when the desk wakes the curtain, fails Touch ID or uses ⌃⌥⌘L. Rate-limited to one per kind per 5 minutes. | auth log |
+| `show_cover_message` + `cover_message` | Text on the cover when the desk is touched. | `VLOCK_MESSAGE` |
+| `prompt_timeout`, `pause_idle` | Touch ID prompt timeout; desk-idle seconds before a desk pause ends. | `VLOCK_PROMPT_TIMEOUT` |
+| `desk_helpers` | Apps that turn trackpad touches into clicks or keys of their own (MiddleClick, BetterTouchTool…). Their events count as the desk. File only. | |
+| `tail_wag` | The cat in the menu bar icon moves while the curtain is paused: its tail wags, and now and then it walks out for a look. Still when macOS Reduce Motion is on. | |
+| `learn` | Log every distinct event source / sender pid (use once on a new Mac). | |
+| `remote_bundle`, `remote_port` | Remote-desktop app whose viewers the menu counts. | |
+
+## What was measured
+
+All on one Mac (M5 Max, macOS 27), 2026-12-30 to 2027-01-01:
+
+- Remote view during the blackout: normal (watched live through TailRemote for 20 s).
+- Gamma read-back: black while on, restored after SIGTERM, menu quit and `kill -9`.
+- TailRemote's injected input: `eventSourceStateID 0`, TailRemote's PID: passes.
+- `agent-desktop --headed` input: `eventSourceStateID 1`, the tool's own PID: passes (an earlier version filtered on the state ID alone and blocked it).
+- A forged process ID of 0 is overwritten by the system with the real sender's PID.
+- Desk combo pauses, is swallowed while curtained, and the curtain returns after the idle window.
+- Touch ID prompt (via the test hook): black cover window at the screen-saver level (over the menu bar, Dock and notifications), display un-blacked while open, prompt cancelled at the timeout and blackout restored. The window list during the prompt holds only the cover, no system panel.
+- Menu driven through Accessibility: on → pause 5 min → resume → quit, each checked by gamma read-back.
+- Real desk input (mouse, keys): `eventSourceStateID 1`, process ID 0: blocked; a real fingerprint on the Touch ID prompt paused the curtain.
+- TailRemote input with the HID-level tap on (`block_system_shortcuts`): `eventSourceStateID 0`, TailRemote's PID: passes.
+- RustDesk 1.5.3 input (mouse move, click, drag, middle button, keyboard), HID-level tap on: `eventSourceStateID 0`, the PID of `RustDesk --server`: passes, no desk wake. RustDesk viewers are not counted in the menu (`remote_bundle` names one app).
+- Desk wake without a flash: gamma and the cover window sampled every 5 ms during a wake and a failed unlock. The desktop showed in no sample over 3 runs.
+- Embedded Touch ID view at the desk: a real fingerprint paused the curtain (twice) and esc cancelled the prompt.
+- Lid closed and opened, an external monitor plugged in and pulled out, with the curtain on or the prompt up: a separate program read the colours and window positions of every screen and never found the desktop visible.
+- A real password field in another program, real typing at the desk: one character reached it, then the cover was up.
+- System shortcuts pressed at the desk under the curtain (⇧⌘3, ⇧⌘5, ⌥⌘Esc, ⌘Space) and trackpad swipes: nothing happened, and no screenshot file appeared.
+- Installing from the disk image: opened from Applications, the app adds its login item and moves over to it; a killed app comes back; one quit from the menu stays quit until it is opened again.
+
+**Not measured:** Lock Screen. The comparison in the README describes how macOS works. Also open: that desk input reports process ID 0 on other Macs (run with `TC_LEARN=1`, press some keys at the desk and check the log), and Intel Macs.
