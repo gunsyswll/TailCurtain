@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.1.1 — 2027-01-01
+
+- Turning the curtain on from the menu no longer brings up the Touch ID prompt because your hand is still on the trackpad. The prompt covers the screen for remote viewers too.
+- esc from a remote viewer closes the Touch ID prompt.
+
 ## 1.1.0 — 2027-01-01
 - TailCurtain looks for updates: install them from the menu or Settings, or let it do so by itself while the curtain is open.
 - Updates from now on keep the Accessibility permission. Coming from 1.0.x you have to allow it once more.

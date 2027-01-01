@@ -115,7 +115,7 @@ cd TailCurtain
 
 ## Using it
 
-At the desk, press any key, click or touch the trackpad, then put your finger on Touch ID. While the prompt is up, a remote viewer sees the black cover too, and clicks from automation do not get through. It closes after 30 seconds, or with esc.
+At the desk, press any key, click or touch the trackpad, then put your finger on Touch ID. While the prompt is up, a remote viewer sees the black cover too, and clicks from automation do not get through. It closes after 30 seconds, or with esc, also from the remote side.
 
 Quitting from the menu lasts until the next login; after a crash the app starts again. A ⚠ in the menu bar means the Accessibility permission is missing and nothing is blacked out.
 

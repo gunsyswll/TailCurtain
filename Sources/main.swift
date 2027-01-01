@@ -33,7 +33,7 @@ import Darwin
 import LocalAuthentication
 import LocalAuthenticationEmbeddedUI
 
-let appVersion = "1.1.0"   // the build scripts read it from here
+let appVersion = "1.1.1"   // the build scripts read it from here
 let env = ProcessInfo.processInfo.environment
 let home = NSHomeDirectory() as NSString
 let stateFile = home.appendingPathComponent(".cache/tailcurtain.state")
@@ -582,6 +582,8 @@ final class Curtain {
     private var promptOpened = Date.distantPast
     private var promptDeadline = Date.distantPast
     var cooldownUntil = Date.distantPast
+    private var settleEnd = Date.distantPast
+    private var cancelledBy = ""
     let cover = Cover()
     var held = false                    // new install, setup not finished: never black out
     private(set) var trial: Trial?      // the setup window's 15-second try
@@ -605,7 +607,7 @@ final class Curtain {
     func finishSetup() {
         guard held else { return }
         held = false; paused = false; menuPauseUntil = nil
-        cooldownUntil = Date().addingTimeInterval(3)   // the hand is still on the mouse: do not wake at once
+        letGo()
         log("setup finished: curtain ON")
         tick()
     }
@@ -781,6 +783,13 @@ final class Curtain {
         log("curtain back ON (\(why))")
     }
 
+    /// Turned on by hand: that hand is still on the trackpad, and the prompt would come up at once, also in the
+    /// remote view. So desk input opens it only after 1.5 s without any, or after 10 s. It is blocked all the same.
+    func letGo() {
+        settleEnd = Date().addingTimeInterval(10)
+        cooldownUntil = Date().addingTimeInterval(1.5)
+    }
+
     /// `f` runs once the cover windows have been drawn to the screen.
     func afterCoverDrawn(_ f: @escaping () -> Void) {
         cover.windows.forEach { $0.displayIfNeeded() }
@@ -802,6 +811,10 @@ final class Curtain {
     /// Desk input while curtained: cover + (optionally) the Touch ID prompt. Success pauses the
     /// curtain without locking (bots keep running); anything else puts the blackout back.
     func deskWake(simulateFailure: Bool = false, mustCover: Bool = false) {
+        if !settleEnd.hasPassed && !cooldownUntil.hasPassed {   // still the hand that turned it on
+            cooldownUntil = min(Date().addingTimeInterval(1.5), settleEnd)
+            return
+        }
         guard curtained, !locking, cooldownUntil.hasPassed else { return }
         lastDeskActivity = Date()
         let code = authenticator.enabled
@@ -919,8 +932,9 @@ final class Curtain {
     }
 
     /// esc at the desk: there is no system panel to receive it, so cancel the prompt here.
-    func cancelPrompt() {
+    func cancelPrompt(_ who: String = "cancelled at the desk") {
         guard prompting, promptContext != nil || codeOpen else { return }
+        cancelledBy = who
         let ctx = promptContext
         promptContext = nil
         ctx?.invalidate()
@@ -945,7 +959,7 @@ final class Curtain {
             let reason: String
             switch code {
             case LAError.authenticationFailed.rawValue: reason = "fingerprint not recognised"; failedUnlocks += 1
-            case LAError.userCancel.rawValue: reason = "cancelled at the desk"
+            case LAError.userCancel.rawValue: reason = cancelledBy
             case LAError.systemCancel.rawValue, LAError.appCancel.rawValue: reason = "no answer in time"
             case LAError.biometryLockout.rawValue: reason = "Touch ID locked out after too many attempts"; failedUnlocks += 1
             default: reason = e?.localizedDescription ?? "not accepted"
@@ -1083,7 +1097,14 @@ let tapCallback: CGEventTapCallBack = { _, type, event, refcon in   // on the fi
     // Events an app makes out of touches on this trackpad are the desk, whatever source they claim.
     let helper = pid != 0 && c.gate.isHelper(pid)
     let gesture = type.rawValue >= 18 && ![22, 25, 26, 27].contains(type.rawValue)
-    guard sid == 1 || helper || (gesture && pid == 0) else { return pass }   // injected (remote desktop etc.)
+    guard sid == 1 || helper || (gesture && pid == 0) else {   // injected (remote desktop etc.)
+        // A remote viewer sees the cover too, and esc takes it away. That only ever puts the black back.
+        if s.prompting, type == .keyDown, event.getIntegerValueField(.keyboardEventKeycode) == keycodeEsc {
+            DispatchQueue.main.async { c.cancelPrompt("closed by a remote viewer") }
+            return nil
+        }
+        return pass
+    }
 
     // The combo is honoured from any stateID-1 source, not only pid 0: if desk input ever turned
     // out to carry a pid, the person at the desk must still be able to get the screen back.
@@ -1365,7 +1386,7 @@ final class MenuBar: NSObject, NSMenuDelegate {
     }
     let settings = SettingsWindow()
     @objc func openSettings() { settings.show() }
-    @objc func resumeNow() { curtain.resume("menu"); curtain.tick(); refreshIcon() }
+    @objc func resumeNow() { curtain.resume("menu"); curtain.letGo(); curtain.tick(); refreshIcon() }
     @objc func lockNow() { lockScreen() }
     @objc func openSetup() { setup.show() }
     @objc func showLog() { NSWorkspace.shared.open(URL(fileURLWithPath: logFile)) }
