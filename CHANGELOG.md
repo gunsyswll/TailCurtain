@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.1.11 — 2027-01-01
+
+- The same as 1.1.10, but sure: with a quick finger the second question could still come.
+
 ## 1.1.10 — 2027-01-01
 
 - After waking the Mac with the Touch ID button, the finger that unlocks it is enough. Before, TailCurtain asked for it a second time.

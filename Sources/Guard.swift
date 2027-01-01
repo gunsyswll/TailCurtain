@@ -72,8 +72,22 @@ func filterAhead() -> pid_t? {
 
 /// The Touch ID button is the power button, and it sends no key. After it has woken the Mac, macOS gives
 /// "smc.sysState.Wake(0x70070000) pwrbtn SMC.OutboxNotEmpty" as the reason. Nobody can press it remotely.
-func isPowerButton(wakeReason: String?) -> Bool {
-    (wakeReason ?? "").split(separator: " ").contains("pwrbtn")
+enum PowerButton {
+    private static let root = IOServiceGetMatchingService(kIOMainPortDefault, IOServiceMatching("IOPMrootDomain"))
+
+    /// When it woke the Mac, if that was in the last 10 seconds.
+    static func woke(now: Date, wake: Date? = lastWake(), reason: () -> String? = wakeReason) -> Date? {
+        guard let wake, abs(now.timeIntervalSince(wake)) < 10, (reason() ?? "").split(separator: " ").contains("pwrbtn") else { return nil }
+        return wake
+    }
+    static func lastWake() -> Date? {
+        var t = timeval(), size = MemoryLayout<timeval>.size
+        guard sysctlbyname("kern.waketime", &t, &size, nil, 0) == 0, t.tv_sec > 0 else { return nil }
+        return Date(timeIntervalSince1970: Double(t.tv_sec) + Double(t.tv_usec) / 1e6)
+    }
+    static func wakeReason() -> String? {
+        IORegistryEntryCreateCFProperty(root, "Wake Reason" as CFString, kCFAllocatorDefault, 0)?.takeRetainedValue() as? String
+    }
 }
 
 /// While a password field has the focus macOS hides keys from every event tap, so the filter cannot drop
