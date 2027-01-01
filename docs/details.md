@@ -53,6 +53,7 @@ All on one Mac (M5 Max, macOS 27), 2026-12-30 to 2027-01-01:
 
 - Remote view during the blackout: normal (watched live through TailRemote for 20 s; used through RustDesk as well).
 - Gamma read-back: black while on, restored after SIGTERM, menu quit and `kill -9`.
+- Backlight of the built-in screen (1.0.1), read by a separate program: 0 while on, still 0 through a `kill -9` and the restart (colours normal for 1.2 s, backlight off), and back to the saved value when a real fingerprint opened the curtain.
 - TailRemote's injected input: `eventSourceStateID 0`, TailRemote's PID: passes.
 - `agent-desktop --headed` input: `eventSourceStateID 1`, the tool's own PID: passes (an earlier version filtered on the state ID alone and blocked it).
 - A forged process ID of 0 is overwritten by the system with the real sender's PID.
