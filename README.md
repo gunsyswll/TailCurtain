@@ -69,6 +69,7 @@ TailCurtain was attacked on purpose while it was being built, and the holes that
 - **Password fields.** While one has the focus, macOS hides keys from every input filter. TailCurtain notices a physical key within about 0.1 s and puts the cover up, which takes the keyboard, so the rest of the typing goes nowhere. The first key or two still reach the field, each time the cover has gone and someone starts typing again. A device that types very fast gets more in. Closing this fully needs a helper running as root.
 - **Programs already running as you.** They can quit TailCurtain, which gives the display back.
 - **Screens changing without warning.** macOS restores the normal colours when screens are added, removed or rearranged. For the lid and for DisplayPort/USB-C monitors TailCurtain gets a signal first and has black windows up in time. Without such a signal (virtual displays, some ports, Intel Macs) the desktop can flash for up to about 0.2 s.
+- **The glow of an external LCD monitor.** Its picture is black, but its backlight stays on, so in a dark room it shows as dark grey. Only the built-in screen of a MacBook has its backlight turned off.
 - **Screens that ignore colour tables** (some USB display adapters may). The log and a desk alert say so if macOS reports it.
 - **Someone who keeps touching the desk** can keep the cover up, and it takes the focus from GUI automation.
 - **After an unlock** the desk works for anyone until it has been idle for 5 minutes. Settings can make that shorter.

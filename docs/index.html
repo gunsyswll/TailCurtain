@@ -247,7 +247,7 @@ done in 42s</div></div>
 <section id="how">
   <div class="wrap">
     <h2>How it works</h2>
-    <p class="sub">If you know Linux: <code>vlock -a</code> for the Mac desktop. A small Swift app, no kernel extension, no virtual display, no second user account. If it quits or crashes, macOS gives the display and the keyboard back by itself, so a crash does not leave you at a dark screen.</p>
+    <p class="sub">If you know Linux: <code>vlock -a</code> for the Mac desktop. A small Swift app, no kernel extension, no virtual display, no second user account. If it quits or crashes, macOS gives the display and the keyboard back by itself. Only the backlight of a MacBook can stay off after a crash, until TailCurtain starts again about 10 seconds later or you turn the brightness up.</p>
     <div class="scroll">
     <table class="tbl">
       <tr><th>Piece</th><th>Mechanism</th></tr>
@@ -280,7 +280,7 @@ done in 42s</div></div>
         <div class="act has-sub">Activity<span class="chev">›</span></div>
         <hr>
         <div class="dis">Desk: any key + Touch ID · ⌃⌥⌘L locks</div>
-        <div class="act">About TailCurtain 1.0.0</div>
+        <div class="act">About TailCurtain 1.0.1</div>
         <div class="act">Quit TailCurtain</div>
       </div>
       <div class="nsmenu submenu" aria-label="Pause submenu">
@@ -384,7 +384,7 @@ cd TailCurtain
     <h2>If something goes wrong</h2>
     <p class="sub">vlock warns that a locked console can need a hard reset. TailCurtain is built the other way round: it fails open.</p>
     <ol class="steps">
-      <li><b>Crash or quit:</b> macOS gives the display and input back by itself. Verified with <code>kill -9</code>.</li>
+      <li><b>Crash or quit:</b> macOS gives the display and input back by itself. Verified with <code>kill -9</code>. If a MacBook's own screen stays dark, press the brightness-up key.</li>
       <li><b>From another machine:</b> <code>ssh</code> in and run <code>launchctl bootout gui/$(id -u)/local.tailcurtain</code>, or <code>./uninstall.sh</code>.</li>
       <li><b>From your remote-desktop view:</b> menu bar icon → Pause, or Quit TailCurtain.</li>
       <li><b>At the desk without Touch ID or a code:</b> <kbd>⌃⌥⌘L</kbd> locks the Mac; unlock with your password.</li>
