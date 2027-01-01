@@ -33,7 +33,7 @@ import Darwin
 import LocalAuthentication
 import LocalAuthenticationEmbeddedUI
 
-let appVersion = "1.1.2"   // the build scripts read it from here
+let appVersion = "1.1.3"   // the build scripts read it from here
 let env = ProcessInfo.processInfo.environment
 let home = NSHomeDirectory() as NSString
 let stateFile = home.appendingPathComponent(".cache/tailcurtain.state")
@@ -1068,7 +1068,7 @@ final class Curtain {
     private func handOver(_ inTrial: Bool) {
         if inTrial { endTrial(unlocked: true); return }
         paused = true; pausedByDesk = true; menuPauseUntil = nil
-        lastDeskInput = Date()
+        leaveToLockScreen()   // anyone can press the combo: what counts is who unlocks the Mac then
         restoreDisplays()   // the lock screen covers the desktop now
         log("PAUSED by desk combo (locked; curtain returns after \(Int(config.pauseIdle)) s without desk input)")
         deskAlert("combo", "⌃⌥⌘L pressed at the desk at \(clock(Date())): the Mac locked.")

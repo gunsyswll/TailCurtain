@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.1.3 — 2027-01-01
+
+- Fixed: after ⌃⌥⌘L at the desk, unlocking the Mac from a remote viewer showed the desktop at the desk, and the desk could use it until it had been idle for 5 minutes. Now the curtain returns at once, unless the Mac was unlocked at the desk.
+
 ## 1.1.2 — 2027-01-01
 
 - Fixed: when the Mac had locked itself, for example after sleep, the curtain could come down over the lock screen, and nobody at the desk could see it or type the password. Now the first touch brings the lock screen back. If the Mac is then unlocked from somewhere else, the curtain returns.
