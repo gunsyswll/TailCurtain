@@ -96,7 +96,8 @@ final class Updater {
     static let website = "https://github.com/gunsyswll/TailCurtain"
     private static let publicKey = "cr4xKcdecI50SA2kjgXueSFysreRfLD6fld034Rgz/0="
     #if TEST_HOOKS
-    private let site = env["TC_UPDATE_SITE"] ?? Updater.website, key = env["TC_UPDATE_KEY"] ?? Updater.publicKey
+    private let site = env["TC_UPDATE_SITE"] ?? Updater.website
+    private let key = env["TC_UPDATE_KEY"] ?? Updater.publicKey     // not in one `let`: Swift 6.4 then uses the first default for both
     private let firstCheck: TimeInterval = env["TC_UPDATE_SITE"] == nil ? 60 : 3
     #else
     private let site = Updater.website, key = Updater.publicKey
