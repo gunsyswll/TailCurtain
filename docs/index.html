@@ -197,16 +197,16 @@ footer { border-top: 1px solid var(--line); padding: 30px 0 50px; color: var(--f
       <img src="icon.png" width="30" height="30" alt="">
       TailCurtain
     </div>
-    <nav><a href="#compare">Lock Screen?</a><a href="#how">How it works</a><a href="#options">Options</a><a href="#install">Install</a><a href="#measured">Measured</a><a href="https://github.com/gunsyswll/TailCurtain">GitHub</a></nav>
+    <nav><a href="#use">How to use it</a><a href="#compare">Lock Screen?</a><a href="#how">How it works</a><a href="#options">Options</a><a href="#install">Install</a><a href="#measured">Measured</a><a href="https://github.com/gunsyswll/TailCurtain">GitHub</a></nav>
   </header>
 
   <div class="hero">
     <p class="eyebrow">Lock the desk, not the Mac</p>
     <h1>A black screen for the room.<br>A normal screen for you.</h1>
-    <p class="lead">Lock Screen closes the screen for everyone: automation that clicks on it stops, and when you unlock from another device, the desk shows everything you do. TailCurtain is a free privacy curtain for the Mac that closes only the desk: the Mac's own screens are black, its keyboard and trackpad are blocked, and everything else keeps working. Works with TailRemote and RustDesk.</p>
+    <p class="lead">TailCurtain is a free menu bar app for a Mac that has to stay logged in while you are away. Its own screens turn black and its keyboard and trackpad are blocked, so nobody in the room can watch or type. Your AI agent keeps clicking, and when you connect with TailRemote or RustDesk you see the normal desktop.</p>
     <div class="cta">
       <a class="btn primary" href="https://github.com/gunsyswll/TailCurtain/releases/latest/download/TailCurtain.dmg">Download for Mac</a>
-      <a class="btn" href="#install">How to install</a>
+      <a class="btn" href="#use">How to use it</a>
       <a class="btn" href="https://github.com/gunsyswll/TailCurtain">View on GitHub</a>
     </div>
 
@@ -214,7 +214,7 @@ footer { border-top: 1px solid var(--line); padding: 30px 0 50px; color: var(--f
       <figure class="screen desk">
         <div class="mac" role="img" aria-label="The Mac's own display: completely black">
           <div class="menubar"></div>
-          <div class="black"><span>display gamma = 0</span></div>
+          <div class="black"></div>
         </div>
         <figcaption><b>At the desk.</b> Black, and nothing you type reaches an app.</figcaption>
       </figure>
@@ -241,6 +241,20 @@ done in 42s</div></div>
   </div>
 </div>
 
+<section id="use">
+  <div class="wrap">
+    <h2>How to use it</h2>
+    <p class="sub">Set it up once. After that the curtain is simply there, also after a restart, as soon as the Mac is logged in.</p>
+    <ol class="steps">
+      <li><b>Install it on the Mac you leave running.</b> <a href="#install">Download and steps</a>. A setup window takes you to the one permission it needs, then lets you try the black screen for 15 seconds.</li>
+      <li><b>Click Turn On the Curtain</b> in that window. The screen goes black.</li>
+      <li><b>Work from somewhere else.</b> Connect with TailRemote or RustDesk as usual, there is nothing to switch on. You see the normal desktop, the room sees black. Agents and scripts on the Mac just carry on.</li>
+      <li><b>Back at the Mac, press any key and touch the Touch ID sensor.</b> No Touch ID? Type the 6&#8209;digit code from an authenticator app, if you set one up, or press <kbd>⌃⌥⌘L</kbd> and enter your password.</li>
+      <li><b>Leave again.</b> The curtain closes by itself once nobody has used the desk for 5 minutes. To close it at once, click the blinds in the menu bar and choose <b>Resume Curtain</b>. To keep it open longer, choose <b>Pause For</b> there.</li>
+    </ol>
+  </div>
+</section>
+
 <section id="compare">
   <div class="wrap">
     <h2>Why not just lock the screen?</h2>
@@ -252,7 +266,7 @@ done in 42s</div></div>
       <tr><td>You work on the Mac remotely</td><td data-l="Lock Screen">After you unlock, the desk shows everything</td><td data-l="TailCurtain" class="win1">The desk stays black</td></tr>
       <tr><td>Someone at the desk</td><td data-l="Lock Screen">Sees the lock screen, needs your password or fingerprint</td><td data-l="TailCurtain">Sees black, needs your fingerprint, a 6&#8209;digit code or your password</td></tr>
       <tr><td>Someone who wants to break in</td><td data-l="Lock Screen" class="win1">Built to stop them</td><td data-l="TailCurtain">Not built for that</td></tr>
-      <tr><td>If it crashes</td><td data-l="Lock Screen" class="win1">Stays locked</td><td data-l="TailCurtain">The desktop comes back until it restarts</td></tr>
+      <tr><td>If it crashes</td><td data-l="Lock Screen" class="win1">Stays locked</td><td data-l="TailCurtain">The desktop shows until TailCurtain has started again</td></tr>
     </table>
     <div class="grid2">
       <div class="card"><h3>Use TailCurtain</h3><p>The Mac has to stay logged in, and nobody nearby should see or touch it.</p>
