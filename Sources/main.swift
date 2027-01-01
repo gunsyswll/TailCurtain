@@ -33,7 +33,7 @@ import Darwin
 import LocalAuthentication
 import LocalAuthenticationEmbeddedUI
 
-let appVersion = "1.1.3"   // the build scripts read it from here
+let appVersion = "1.1.4"   // the build scripts read it from here
 let env = ProcessInfo.processInfo.environment
 let home = NSHomeDirectory() as NSString
 let stateFile = home.appendingPathComponent(".cache/tailcurtain.state")
@@ -602,10 +602,10 @@ final class Curtain {
     let cover = Cover()
     private let awake = Awake()
     var held = false                    // new install, setup not finished: never black out
-    private var atLockScreen = false    // the desk was handed to the Mac's own lock screen
-    private var keysSeen = 0            // while it is up: key presses so far, from a keyboard here or not
-    private var remoteTyped = false     // and whether some of them came from somewhere else
-    private var darkTicks = 0           // seconds a screen has been black without the curtain
+    private var aside: Aside?           // the Mac is locked, and its own lock screen has the desk
+    var lidOpened = Date.distantPast    // somebody is at the desk, even if the next thing is only a fingerprint
+    private var darkSince: Date?        // a screen has been black without the curtain
+    private var rescued = false         // logged once per curtain
     var lightUntil = Date.distantPast   // until then any black screen is a leftover of the curtain
     private(set) var trial: Trial?      // the setup window's 15-second try
     private(set) var lastTrial: TrialResult?
@@ -729,7 +729,7 @@ final class Curtain {
     /// normal colours back on every screen, at some point in the next second and after its own notification:
     /// shield up, look every 4 ms, and shield down after 2 s without a change or a colour coming back.
     func displaysChanged() {
-        if curtained || prompting { shield.raise() }
+        if curtained || prompting || aside != nil { shield.raise() }
         checkDisplays()
         lightUntil = Date().addingTimeInterval(30)
         burstUntil = Date().addingTimeInterval(4)
@@ -740,13 +740,13 @@ final class Curtain {
         t.setEventHandler { [weak self] in
             guard let self else { return }
             if self.shield.isUp {
-                if self.curtained || self.prompting { self.shield.raise() } else { self.shield.lower() }
+                if self.curtained || self.prompting || self.aside != nil { self.shield.raise() } else { self.shield.lower() }
                 let active = onlineDisplays().filter { CGDisplayIsActive($0) != 0 }
                 if active.isEmpty || (self.curtained && !active.allSatisfy(isBlack)) { self.quietSince = Date() }
             }
             self.checkDisplays()
-            if Date().timeIntervalSince(self.quietSince) > 2 { self.shield.lower() }
-            if Date() > self.burstUntil, !self.shield.isUp { self.burst?.cancel(); self.burst = nil }
+            if self.aside == nil, Date().timeIntervalSince(self.quietSince) > 2 { self.shield.lower() }
+            if Date() > self.burstUntil, self.aside != nil || !self.shield.isUp { self.burst?.cancel(); self.burst = nil }
         }
         burst = t
         t.resume()
@@ -764,9 +764,16 @@ final class Curtain {
         }
     }
 
-    /// 10 Hz while curtained: is someone typing at the desk where the filter cannot see it?
-    func watchSecureInput() {
-        if atLockScreen { watchLockScreen() }
+    /// 10 Hz
+    func poll() {
+        watchLock()
+        checkDisplays()
+        watchColours()
+        watchSecureInput()
+    }
+
+    /// Is someone typing at the desk where the filter cannot see it?
+    private func watchSecureInput() {
         guard tap != nil, !paused, IsSecureEventInputEnabled() else { secureSince = nil; return }
         if secureSince == nil {
             secureSince = Date()
@@ -778,7 +785,7 @@ final class Curtain {
 
     /// Put the cover up at once. It takes the keyboard (see CoverWindow), so the password field gets no more keys.
     func secureDeskKey() {
-        if handToLockScreen() { return }
+        if screenIsLocked(), !locking { standAside(); return }
         if prompting {
             if let w = cover.windows.first, !w.isKeyWindow { w.makeKeyAndOrderFront(nil) }
             return
@@ -790,45 +797,98 @@ final class Curtain {
         deskWake(mustCover: true)
     }
 
-    /// The Mac's own lock screen is up, for example after sleep. It hides the desktop by itself, and the cover with
-    /// its Touch ID prompt cannot get in front of it: the desk would be black and take no password. So the first
-    /// touch gives the desk to the lock screen.
-    private func handToLockScreen() -> Bool {
-        guard !locking, screenIsLocked() else { return false }
-        lastDeskActivity = Date()
-        if trial != nil { endTrial(unlocked: true); return true }
+    /// While the Mac is locked.
+    private struct Aside {
+        let since = Date()
+        var touched: Bool                   // no alert, or already sent
+        var keys = keyPresses()             // so far, from a keyboard here or not
+        var remoteKey = Date.distantPast    // the last one that no keyboard here sent
+        var unlocked: Date?
+    }
+
+    /// The Mac is locked. Its lock screen hides the desktop by itself, and the cover with its Touch ID prompt cannot
+    /// get in front of it: with the curtain up the desk would be black and take no password. Display tools also work
+    /// against a black colour table after sleep. So the curtain stands aside: normal colours, and desk input passes.
+    /// Black windows wait behind the lock screen, in case the Mac is unlocked from somewhere else.
+    private func standAside(touched: Bool = false) {
+        if trial != nil { endTrial(unlocked: true); return }
+        aside = Aside(touched: touched || paused)
+        shield.raise()
         closeCover()
         paused = true; pausedByDesk = true; menuPauseUntil = nil
-        leaveToLockScreen()
-        restoreDisplays()
-        log("desk touched at the lock screen: PAUSED, the lock screen takes over")
-        deskAlert("wake", "Someone touched the desk at \(clock(Date())). The Mac is locked and shows its lock screen.")
+        DispatchQueue.main.asyncAfter(deadline: .now() + frameSafety) { [weak self] in
+            if let self, !self.curtained { restoreDisplays() }
+        }
+        log("the Mac is locked: the curtain stands aside")
         writeState("paused")
-        return true
     }
 
-    private func leaveToLockScreen() {
-        atLockScreen = true; remoteTyped = false
-        keysSeen = keyPresses()
-        lastDeskInput = Date()
+    /// 10 Hz: stand aside once the Mac is locked. When it is unlocked, the desk keeps the screen only if that was done
+    /// at the desk, and not because someone there moves the mouse: keys that no keyboard here sent give that away.
+    private func watchLock() {
+        guard tap != nil else {
+            if aside != nil { aside = nil; shield.lower() }
+            return
+        }
+        guard !locking else { return }
+        let locked = screenIsLocked()
+        guard var a = aside else {
+            // paused from the menu, or not set up yet: nothing to take away
+            if locked, trial != nil || (!held && menuPauseUntil == nil) { standAside() }
+            return
+        }
+        let now = Date(), deskKey = DeskKeyboards.idle() ?? .infinity, keys = keyPresses()
+        if keys != a.keys { a.keys = keys; if deskKey > 1 { a.remoteKey = now } }
+        let deskIdle = min(now.timeIntervalSince(max(lastDeskInput, lidOpened)), deskKey)
+        if locked {
+            a.unlocked = nil
+            if !a.touched, now.timeIntervalSince(a.since) > deskIdle + 1 {
+                a.touched = true
+                lastDeskActivity = now
+                log("desk touched at the lock screen")
+                deskAlert("wake", "Someone touched the desk at \(clock(now)). The Mac is locked and shows its lock screen.")
+            }
+            aside = a
+            shield.raise()
+            return
+        }
+        if now.timeIntervalSince(a.remoteKey) < 30 || deskIdle > 10 {
+            resume("unlocked, but not at the desk")
+            checkDisplays()   // black first, then the windows go
+            DispatchQueue.main.asyncAfter(deadline: .now() + frameSafety) { [weak self] in
+                if let self, self.aside == nil, self.burst == nil { self.shield.lower() }
+            }
+            return
+        }
+        // The system counts a key up to half a second late.
+        if let u = a.unlocked, now.timeIntervalSince(u) >= 0.5 {
+            aside = nil
+            lastDeskInput = now
+            shield.lower()
+            log("unlocked at the desk: PAUSED (curtain returns after \(Int(config.pauseIdle)) s without desk input)")
+            return
+        }
+        if a.unlocked == nil { a.unlocked = now }
+        aside = a
     }
 
-    /// 10 Hz after that: unlocked at the desk, the desk keeps the screen. Unlocked from somewhere else, it does not,
-    /// not even when someone is at the desk moving the mouse: keys that no keyboard here sent give that away.
-    private func watchLockScreen() {
-        let deskKey = DeskKeyboards.idle() ?? .infinity, keys = keyPresses()
-        if keys != keysSeen { keysSeen = keys; if deskKey > 1 { remoteTyped = true } }
-        guard !screenIsLocked() else { return }
-        atLockScreen = false
-        if remoteTyped || min(Date().timeIntervalSince(lastDeskInput), deskKey) > 10 {
-            resume("unlocked, but not at the desk"); checkDisplays()
-        } else { lastDeskInput = Date() }
+    /// 10 Hz: the curtain must not leave a screen black. A moment is normal: the cover is being drawn.
+    private func watchColours() {
+        if curtained { lightUntil = Date().addingTimeInterval(30); darkSince = nil; rescued = false; return }
+        let active = onlineDisplays().filter { CGDisplayIsActive($0) != 0 }
+        guard isLeftover(black: active.filter(isBlack).count, of: active.count, recently: darkSince != nil || !lightUntil.hasPassed) else { darkSince = nil; return }
+        guard let d = darkSince else { darkSince = Date(); return }
+        guard Date().timeIntervalSince(d) >= 0.5 else { return }
+        darkSince = Date()   // not more often than that: another app may be working against it
+        if !rescued { rescued = true; log("a screen is still black without the curtain: restoring it again") }
+        forceVisible()
     }
 
     var curtained: Bool { tap != nil && !paused && !prompting }
 
     func menuPause(minutes: Double?) {
         closeCover()
+        if aside != nil { aside = nil; shield.lower() }
         paused = true; pausedByDesk = false
         menuPauseUntil = minutes.map { Date().addingTimeInterval($0 * 60) } ?? .distantFuture
         restoreDisplays()
@@ -839,7 +899,7 @@ final class Curtain {
     func resume(_ why: String) {
         guard paused, !held else { return }
         paused = false; pausedByDesk = false; menuPauseUntil = nil
-        atLockScreen = false
+        aside = nil
         log("curtain back ON (\(why))")
     }
 
@@ -872,7 +932,7 @@ final class Curtain {
     /// curtain without locking (bots keep running); anything else puts the blackout back.
     func deskWake(simulateFailure: Bool = false, mustCover: Bool = false) {
         guard curtained, !locking else { return }
-        if handToLockScreen() { return }
+        if screenIsLocked(), !locking { standAside(); return }
         if !settleEnd.hasPassed && !cooldownUntil.hasPassed {   // still the hand that turned it on
             cooldownUntil = min(Date().addingTimeInterval(1.5), settleEnd)
             return
@@ -1067,10 +1127,9 @@ final class Curtain {
 
     private func handOver(_ inTrial: Bool) {
         if inTrial { endTrial(unlocked: true); return }
-        paused = true; pausedByDesk = true; menuPauseUntil = nil
-        leaveToLockScreen()   // anyone can press the combo: what counts is who unlocks the Mac then
-        restoreDisplays()   // the lock screen covers the desktop now
-        log("PAUSED by desk combo (locked; curtain returns after \(Int(config.pauseIdle)) s without desk input)")
+        lastDeskInput = Date()
+        standAside(touched: true)   // anyone can press the combo: what counts is who unlocks the Mac then
+        log("⌃⌥⌘L at the desk: locked")
         deskAlert("combo", "⌃⌥⌘L pressed at the desk at \(clock(Date())): the Mac locked.")
         writeState("paused")
     }
@@ -1096,24 +1155,16 @@ final class Curtain {
         }
         if let t = tap, !CGEvent.tapIsEnabled(tap: t) { CGEvent.tapEnable(tap: t, enable: true); log("tap re-enabled") }
         if held && config.setupDone { finishSetup(); return }   // switched on in the config file
-        if paused && pausedByDesk && Date().timeIntervalSince(lastDeskInput) >= config.pauseIdle {
-            // a key at the desk has just woken the Mac: that person needs the lock screen
-            if screenIsLocked(), (DeskKeyboards.idle() ?? .infinity) < 10 { leaveToLockScreen() }
-            else { resume("\(Int(config.pauseIdle)) s desk idle") }
+        if aside == nil, paused {   // not while the Mac is locked
+            let why = pausedByDesk && Date().timeIntervalSince(lastDeskInput) >= config.pauseIdle ? "\(Int(config.pauseIdle)) s desk idle"
+                : menuPauseUntil?.hasPassed == true ? "menu pause ended" : nil
+            if let why { if screenIsLocked() { standAside() } else { resume(why) } }
         }
-        if paused, let until = menuPauseUntil, until.hasPassed { resume("menu pause ended") }
         if !paused, tapAtHID, let p = filterAhead(), installTap(again: true), pushedBack.insert(p).inserted {
             log("\(NSRunningApplication(processIdentifier: p)?.localizedName ?? "pid \(p)") had its input filter in front: moved ours back to the front")
         }
         if prompting { checkDisplays() }
         if !curtained { backlight.on() }   // left off by a crash, or the lid was closed when it should have come on
-        // The curtain must not leave a screen black. One tick is normal: the cover is being drawn.
-        if curtained { lightUntil = Date().addingTimeInterval(30) }
-        let active = onlineDisplays().filter { CGDisplayIsActive($0) != 0 }
-        let dark = !curtained && isLeftover(black: active.filter(isBlack).count, of: active.count, recently: darkTicks > 0 || !lightUntil.hasPassed)
-        darkTicks = dark ? darkTicks + 1 : 0
-        if darkTicks == 2 { log("a screen is still black without the curtain: restoring it again") }
-        if darkTicks >= 2 { forceVisible() }
         if curtained {
             blackOut()
             backlight.hold()
@@ -1523,8 +1574,13 @@ for name in ["IOPortTransportStateDisplayPort", "IOPortTransportStateHDMI"] {
 // The lid: about 2 ms before the window server reacts, 0.1 s before the screens change.
 var lidNote: io_object_t = 0
 let powerRoot = IOServiceGetMatchingService(kIOMainPortDefault, IOServiceMatching("IOPMrootDomain"))
-IOServiceAddInterestNotification(powerPort, powerRoot, kIOGeneralInterest, { _, _, message, _ in
-    if message == 0xE003_4100 { curtain.displaysChanged() }   // kIOPMMessageClamshellStateChange
+var lidClosed = false
+IOServiceAddInterestNotification(powerPort, powerRoot, kIOGeneralInterest, { _, _, message, state in
+    guard message == 0xE003_4100 else { return }   // kIOPMMessageClamshellStateChange
+    curtain.displaysChanged()
+    let closed = UInt(bitPattern: state) & 1 != 0
+    if lidClosed, !closed { curtain.lidOpened = Date() }
+    lidClosed = closed
 }, nil, &lidNote)
 IOObjectRelease(powerRoot)
 for n in [NSWorkspace.didWakeNotification, NSWorkspace.screensDidWakeNotification, NSWorkspace.sessionDidBecomeActiveNotification] {
@@ -1542,7 +1598,7 @@ RunLoop.main.add(Timer(timeInterval: 1, repeats: true) { _ in curtain.tick(); me
 // 10 Hz: colours put back by something else, and desk typing the filter cannot see
 let fastTimer = DispatchSource.makeTimerSource(flags: .strict, queue: .main)
 fastTimer.schedule(deadline: .now() + 1, repeating: 0.1, leeway: .milliseconds(20))
-fastTimer.setEventHandler { curtain.checkDisplays(); curtain.watchSecureInput() }
+fastTimer.setEventHandler { curtain.poll() }
 fastTimer.resume()
 if !config.setupDone {
     curtain.holdForSetup()

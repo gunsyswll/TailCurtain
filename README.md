@@ -122,7 +122,7 @@ Quitting from the menu lasts until the next login; after a crash the app starts 
 
 ## If something goes wrong
 
-TailCurtain fails open: a crash or quit gives the display and input back (verified with `kill -9`). The backlight of a built-in screen is the exception: macOS does not turn it back on after a crash. TailCurtain does when it starts again, within about 10 seconds; if it does not start, press the brightness-up key. From another machine: `ssh` in and `launchctl bootout gui/$(id -u)/local.tailcurtain` (or `./uninstall.sh`). From the remote view: menu → Pause or Quit. At the desk without Touch ID or a code: <kbd>⌃⌥⌘L</kbd>, then your password. If the Mac was already locked, touch the keyboard or trackpad: the curtain makes way for the lock screen. Without Accessibility permission it never blacks out.
+TailCurtain fails open: a crash or quit gives the display and input back (verified with `kill -9`). The backlight of a built-in screen is the exception: macOS does not turn it back on after a crash. TailCurtain does when it starts again, within about 10 seconds; if it does not start, press the brightness-up key. From another machine: `ssh` in and `launchctl bootout gui/$(id -u)/local.tailcurtain` (or `./uninstall.sh`). From the remote view: menu → Pause or Quit. At the desk without Touch ID or a code: <kbd>⌃⌥⌘L</kbd>, then your password. If the Mac was already locked, the curtain has stood aside by itself: unlock as usual. Without Accessibility permission it never blacks out.
 
 ## More
 

@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.1.4 — 2027-01-01
+
+- Changed: while the Mac is locked, the curtain stands aside by itself. The lock screen already hides the desktop, so the screen shows it in normal colours and takes the password at once. Until now it was black until someone touched the desk.
+- Fixed: with BetterDisplay running, the screen could flicker after sleep, or stay black: it found the curtain's black colours and put them back. They are no longer there while the Mac is locked, and a screen that is still black without the curtain is now brought back within about half a second instead of two.
+- Fixed: a remote unlock could show the desktop at the desk for up to about 0.1 s before the curtain was back.
+- Fixed: after opening the lid and unlocking with a fingerprint only, the curtain came back and asked for it again.
+
 ## 1.1.3 — 2027-01-01
 
 - Fixed: after ⌃⌥⌘L at the desk, unlocking the Mac from a remote viewer showed the desktop at the desk, and the desk could use it until it had been idle for 5 minutes. Now the curtain returns at once, unless the Mac was unlocked at the desk.
