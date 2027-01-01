@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.1.0 — 2027-01-01
+- TailCurtain looks for updates: install them from the menu or Settings, or let it do so by itself while the curtain is open.
+- Updates from now on keep the Accessibility permission. Coming from 1.0.x you have to allow it once more.
+
 ## 1.0.1 — 2027-01-01
 - Fixed: on a macOS 27.2 beta the app crashed a second after Accessibility was allowed, and started again every 10 seconds.
 - The backlight of the built-in screen is off while the curtain is up. On an LCD (MacBook Air) black was dark grey, with lighter and darker patches. The brightness comes back with the picture.

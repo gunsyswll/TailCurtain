@@ -280,7 +280,8 @@ done in 42s</div></div>
         <div class="act has-sub">Activity<span class="chev">›</span></div>
         <hr>
         <div class="dis">Desk: any key + Touch ID · ⌃⌥⌘L locks</div>
-        <div class="act">About TailCurtain 1.0.1</div>
+        <div class="act">About TailCurtain 1.1.0</div>
+        <div class="act">Check for Updates…</div>
         <div class="act">Quit TailCurtain</div>
       </div>
       <div class="nsmenu submenu" aria-label="Pause submenu">
@@ -317,6 +318,7 @@ done in 42s</div></div>
       <tr><td>Authenticator</td><td>Scan a QR code once, then a 6-digit code unlocks at the desk as well as Touch ID.</td><td>second auth method</td></tr>
       <tr><td>Desk alerts</td><td>Runs your <code>notify_command</code> (Slack, Discord, ntfy, a mail script…) when someone at the desk wakes the curtain, fails Touch ID or uses the lock combo. Rate-limited.</td><td>auth log</td></tr>
       <tr><td>Message on cover</td><td>Shows your <code>cover_message</code> (for example "Server running. Please do not touch.") when the desk is touched.</td><td><code>VLOCK_MESSAGE</code></td></tr>
+      <tr><td>Updates</td><td>Looks for a new version once a day. Installs it from the menu, or by itself while the curtain is open if you allow that.</td><td></td></tr>
       <tr><td>Timeouts</td><td><code>prompt_timeout</code> for the Touch ID prompt, <code>pause_idle</code> before a desk pause ends.</td><td><code>VLOCK_PROMPT_TIMEOUT</code></td></tr>
     </table>
     </div>
@@ -329,6 +331,8 @@ show_cover_message = on
 cover_message = Server running. Please do not touch.
 pause_idle = 300
 tail_wag = on
+check_updates = on
+install_updates = off
 prompt_timeout = 30</div>
   </div>
 </section>
@@ -348,7 +352,7 @@ prompt_timeout = 30</div>
     <div class="code" id="cmd"><button class="copy" type="button" data-copy="cmd">Copy</button>git clone https://github.com/gunsyswll/TailCurtain.git
 cd TailCurtain
 ./install.sh</div>
-    <p style="color:var(--dim)">To remove it, quit TailCurtain from its menu and drag it to the Trash. Updates and details are in the <a href="https://github.com/gunsyswll/TailCurtain#install">README</a>.</p>
+    <p style="color:var(--dim)">To remove it, quit TailCurtain from its menu and drag it to the Trash. Details are in the <a href="https://github.com/gunsyswll/TailCurtain#install">README</a>.</p>
   </div>
 </section>
 

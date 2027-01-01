@@ -10,6 +10,8 @@ final class SettingsWindow: NSObject, NSWindowDelegate, NSTextFieldDelegate {
     private var boxes: [String: NSButton] = [:]
     private let codeStatus = NSTextField(labelWithString: "")
     private var codeButton: NSButton?
+    private let updateStatus = NSTextField(wrappingLabelWithString: "")
+    private var updateButton: NSButton?
 
     func show() {
         if window == nil { build() }
@@ -180,6 +182,18 @@ final class SettingsWindow: NSObject, NSWindowDelegate, NSTextFieldDelegate {
                 indent(NSStackView(views: [button("Show Log", #selector(showLogFile)), button("Open Settings File", #selector(openFile))])),
             ])),
         ])
+        let check = button("Check Now", #selector(updateClicked))
+        updateButton = check
+        updateStatus.preferredMaxLayoutWidth = rightWidth
+        let updates = page([
+            ("Updates", column([
+                checkbox("check_updates", "Check for updates automatically"),
+                note("At the start and once a day, from GitHub. Only this version number is sent."),
+                checkbox("install_updates", "Install updates automatically"),
+                note("Only while the curtain is open, because TailCurtain restarts for a second. While it is closed the update waits in the menu."),
+            ])),
+            ("This Mac", column([updateStatus, check], spacing: 10)),
+        ])
         let icon = NSImageView(image: NSApp.applicationIconImage ?? NSImage())
         icon.translatesAutoresizingMaskIntoConstraints = false
         icon.widthAnchor.constraint(equalToConstant: 96).isActive = true
@@ -218,6 +232,7 @@ final class SettingsWindow: NSObject, NSWindowDelegate, NSTextFieldDelegate {
         tabs.addTabViewItem(tab(general, "General", "gearshape"))
         tabs.addTabViewItem(tab(alerts, "Alerts", "bell"))
         tabs.addTabViewItem(tab(remote, "Remote", "display"))
+        tabs.addTabViewItem(tab(updates, "Updates", "arrow.triangle.2.circlepath"))
         tabs.addTabViewItem(tab(about, "About", "info.circle"))
 
         let w = NSWindow(contentViewController: tabs)
@@ -233,7 +248,8 @@ final class SettingsWindow: NSObject, NSWindowDelegate, NSTextFieldDelegate {
     func refresh() {
         let on: [String: Bool] = ["touch_id": config.touchID, "block_system_shortcuts": config.blockSystemShortcuts,
                                   "show_cover_message": config.showCoverMessage, "desk_alerts": config.deskAlerts,
-                                  "tail_wag": config.tailWag, "learn": config.learn]
+                                  "tail_wag": config.tailWag, "learn": config.learn,
+                                  "check_updates": config.checkUpdates, "install_updates": config.installUpdates]
         for (k, b) in boxes { b.state = on[k] == true ? .on : .off }
         let text: [String: String] = [
             "prompt_timeout": "\(Int(config.promptTimeout))",
@@ -248,6 +264,27 @@ final class SettingsWindow: NSObject, NSWindowDelegate, NSTextFieldDelegate {
         fields["prompt_timeout"]?.isEnabled = config.touchID || authenticator.enabled
         codeStatus.stringValue = authenticator.enabled ? "On" : "Not set up"
         codeButton?.title = authenticator.enabled ? "Remove…" : "Set Up…"
+        boxes["install_updates"]?.isEnabled = config.checkUpdates
+        let (status, offer): (String, Bool) = {
+            switch updater.state {
+            case .checking: return ("Checking…", false)
+            case .downloading(let r): return ("Installing \(r.version)…", false)
+            case .available(let r), .ready(let r, _): return ("TailCurtain \(r.version) is available. You have \(appVersion).", true)
+            case .failed(let why): return (why, false)
+            case .upToDate, .idle: return ("TailCurtain \(appVersion)" + (updater.state == .upToDate ? " is up to date." : "."), false)
+            }
+        }()
+        updateStatus.stringValue = status + (updater.lastCheck.map { "\nLast checked \(day($0))." } ?? "")
+        updateButton?.title = offer ? "Install Update…" : "Check Now"
+        updateButton?.isEnabled = !updater.busy
+    }
+
+    private func day(_ d: Date) -> String {
+        let f = DateFormatter()
+        f.locale = Locale(identifier: "en_US")
+        f.dateStyle = .medium; f.timeStyle = .short
+        f.doesRelativeDateFormatting = true
+        return f.string(from: d).replacingOccurrences(of: "Today", with: "today").replacingOccurrences(of: "Yesterday", with: "yesterday")
     }
 
     private func minutes(_ seconds: Double) -> String {
@@ -266,6 +303,8 @@ final class SettingsWindow: NSObject, NSWindowDelegate, NSTextFieldDelegate {
         case "desk_alerts": config.deskAlerts = v
         case "tail_wag": config.tailWag = v
         case "learn": config.learn = v
+        case "check_updates": config.checkUpdates = v
+        case "install_updates": config.installUpdates = v
         default: return
         }
         commit("\(b.identifier!.rawValue) = \(v ? "on" : "off")")
@@ -318,6 +357,8 @@ final class SettingsWindow: NSObject, NSWindowDelegate, NSTextFieldDelegate {
             DispatchQueue.main.async { b.beginSheetModal(for: w) }
         }
     }
+
+    @objc private func updateClicked() { if updater.offer != nil { menuBar.showUpdate() } else { updater.check(asked: true) } }
 
     @objc private func chooseCommand() {
         let p = NSOpenPanel()

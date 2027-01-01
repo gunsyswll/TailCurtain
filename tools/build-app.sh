@@ -4,7 +4,7 @@
 #   tools/build-app.sh <where/TailCurtain.app> [signing identity]
 #   ARCHS="arm64 x86_64" tools/build-app.sh …      for Macs other than this one
 #
-# Without an identity the app is signed ad hoc.
+# Without an identity the app is signed ad hoc. TC_KEYCHAIN: look for the identity in this keychain.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 APP="$1"; SIGN_ID="${2:--}"
@@ -41,4 +41,4 @@ cat > "$APP/Contents/Info.plist" <<PL
 </dict></plist>
 PL
 STAMP=(); case "$SIGN_ID" in "Developer ID"*) STAMP=(--timestamp);; esac
-codesign --force --options runtime ${STAMP[@]+"${STAMP[@]}"} -s "$SIGN_ID" --identifier "$LABEL" "$APP"
+codesign --force --options runtime ${STAMP[@]+"${STAMP[@]}"} ${TC_KEYCHAIN:+--keychain "$TC_KEYCHAIN"} -s "$SIGN_ID" --identifier "$LABEL" "$APP"

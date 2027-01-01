@@ -43,7 +43,7 @@ Some remote-desktop tools can blank the desk too, but only while you are connect
 
 | Setup, in light mode | Settings, in dark mode |
 | --- | --- |
-| ![Set Up TailCurtain: five steps, four ticked off, the last one is a 15-second trial](docs/setup.png) | ![General settings: Touch ID, authenticator, prompt timeout, shortcuts, cover message, cat](docs/settings.png) |
+| ![Set Up TailCurtain: five steps, four ticked off, the last one is a 15-second trial](docs/setup.png) | ![General settings: Touch ID, authenticator, prompt timeout, shortcuts, cover message, cat; the tabs are General, Alerts, Remote, Updates, About](docs/settings.png) |
 
 The setup window checks each step and ticks it off. The last one is a trial: the screen goes black for 15 seconds and comes back by itself. Apart from that, the screen stays on until you turn the curtain on.
 
@@ -58,6 +58,7 @@ The setup window checks each step and ticks it off. The last one is a trial: the
 - **Or your password**: <kbd>⌃⌥⌘L</kbd> locks the Mac and pauses the curtain.
 - **Pause from the menu**: 5 minutes to 2 hours, a time you choose, or until you resume. The menu also shows how many TailRemote viewers are connected; to count those of another app, enter it in Settings.
 - **Desk alerts**: runs a command of yours when someone touches the desk, fails Touch ID or uses the shortcut.
+- **Updates itself if you want**: looks for a new version once a day and offers it in the menu, or installs it by itself while the curtain is open. Every update has to carry a signature made with a key that is not on GitHub.
 - **Fails open**: if TailCurtain quits or crashes, macOS gives the display and the input back by itself (on a MacBook, [turn the brightness up](#if-something-goes-wrong) if the screen stays dark). Without its permission it never blacks out.
 
 > **This is a privacy convenience, not a security boundary.** It keeps a passer-by from watching or typing. It does not stop malicious software on the Mac (any local process can post input), and it does nothing against theft. Use FileVault for that.
@@ -92,7 +93,9 @@ You need macOS 13 or later. Tested on macOS 27 with Apple silicon (M5 Max); the 
 
 Apart from the trial, the screen stays on until you press **Turn On the Curtain** there (or set `setup_done = on` in the config, for an unattended install). Open the window again any time from the menu: **Check Setup…**. It also opens by itself if the Accessibility permission goes missing.
 
-**Update:** quit TailCurtain from its menu, drag the new version over the old one and open it. macOS treats it as a different app and ignores the old Accessibility permission, even though System Settings still shows it switched on: remove TailCurtain there with "−" and add it again. An authenticator has to be set up again too.
+**Update:** TailCurtain asks GitHub for a new version when it starts and once a day, and sends nothing but its own version number. When there is one, choose **Install Update** in the menu or in Settings → Updates. There you can also switch the check off, or let it install updates by itself; it does that only while the curtain is open, because it restarts for about a second. The Accessibility permission stays. If a new version keeps crashing in its first minute, the old one comes back.
+
+*From 1.0.x:* quit TailCurtain from its menu, drag the new version over the old one and open it. Once only, macOS treats it as a different app and ignores the old Accessibility permission, even though System Settings still shows it switched on: remove TailCurtain there with "−" and add it again. An authenticator has to be set up again too.
 
 **Uninstall:** quit TailCurtain from its menu and drag it to the Trash. The login item it leaves behind does nothing without the app; to remove that too: `rm ~/Library/LaunchAgents/local.tailcurtain.plist`.
 
@@ -106,9 +109,9 @@ cd TailCurtain
 ./install.sh
 ```
 
-`install.sh` puts `TailCurtain.app` in `~/Applications`, signs it and starts it as a login item (LaunchAgent `local.tailcurtain`). It signs with `TC_SIGN_IDENTITY` if set, otherwise with the first code-signing certificate in your keychain (a free Apple Development certificate from Xcode works), otherwise ad hoc. With a certificate the Accessibility permission survives rebuilds; without one it does not (see Update above). `./uninstall.sh` removes it, and the display comes back immediately.
+`install.sh` puts `TailCurtain.app` in `~/Applications`, signs it and starts it as a login item (LaunchAgent `local.tailcurtain`). It signs with `TC_SIGN_IDENTITY` if set, otherwise with the first code-signing certificate in your keychain (a free Apple Development certificate from Xcode works), otherwise ad hoc. With a certificate the Accessibility permission survives rebuilds; without one it does not. A copy you built yourself can also install a release from the menu; macOS then asks for the permission again, so it never does that by itself. `./uninstall.sh` removes it, and the display comes back immediately.
 
-`tools/make-dmg.sh` builds the disk image. With a Developer ID certificate and a notary profile it also notarizes it, and then macOS opens the app without the extra step.
+`tools/make-dmg.sh` builds the disk image and the files for the updater; what it signs them with is explained at its top. With a Developer ID certificate and a notary profile it also notarizes it, and then macOS opens the app without the extra step.
 
 ## Using it
 

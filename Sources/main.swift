@@ -33,7 +33,7 @@ import Darwin
 import LocalAuthentication
 import LocalAuthenticationEmbeddedUI
 
-let appVersion = "1.0.1"   // the build scripts read it from here
+let appVersion = "1.1.0"   // the build scripts read it from here
 let env = ProcessInfo.processInfo.environment
 let home = NSHomeDirectory() as NSString
 let stateFile = home.appendingPathComponent(".cache/tailcurtain.state")
@@ -71,6 +71,8 @@ struct Config {
     var pauseIdle: Double = 300
     var promptTimeout: Double = 30
     var tailWag = true
+    var checkUpdates = true
+    var installUpdates = false
     var learn = false
     var setupDone = false       // new install: no blackout until the setup window says so
     var remoteBundle = "com.reddawn.tailremote"
@@ -103,6 +105,8 @@ struct Config {
         c.pauseIdle = Double(kv["pause_idle"] ?? "") ?? c.pauseIdle
         c.promptTimeout = Double(kv["prompt_timeout"] ?? "") ?? c.promptTimeout
         c.tailWag = flag("tail_wag", c.tailWag)
+        c.checkUpdates = flag("check_updates", c.checkUpdates)
+        c.installUpdates = flag("install_updates", c.installUpdates)
         c.learn = flag("learn", c.learn)
         // a config file without the key is from before 1.8: that Mac is already set up
         c.setupDone = flag("setup_done", FileManager.default.fileExists(atPath: configFile))
@@ -134,6 +138,9 @@ struct Config {
         prompt_timeout = \(Int(promptTimeout))
         # animate the menu bar icon while the curtain is paused (still when macOS Reduce Motion is on)
         tail_wag = \(b(tailWag))
+        # ask GitHub once a day for a new version / install it without asking, while the curtain is open
+        check_updates = \(b(checkUpdates))
+        install_updates = \(b(installUpdates))
         # log every distinct (event source, sender pid) pair: use once on a new Mac
         learn = \(b(learn))
         # off: the setup window opens at launch and the screen never goes black
@@ -1128,6 +1135,7 @@ if let odd = CommandLine.arguments.dropFirst().first(where: { $0.hasPrefix("--")
     exit(odd == "--help" ? 0 : 2)
 }
 
+let handover = Handover.take()   // may put the previous version back and start that one
 let app = NSApplication.shared
 app.setActivationPolicy(.accessory)   // menu bar item, no Dock icon (LSUIElement in Info.plist too)
 if Launch.fromFinder(env["XPC_SERVICE_NAME"]) { Launch.handOver() }
@@ -1142,6 +1150,9 @@ final class MenuBar: NSObject, NSMenuDelegate {
     let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
     let menu = NSMenu()
     var lastSymbol = ""
+    private(set) var isOpen = false
+    func menuWillOpen(_ m: NSMenu) { isOpen = true }
+    func menuDidClose(_ m: NSMenu) { isOpen = false }
 
     override init() {
         super.init()
@@ -1342,6 +1353,8 @@ final class MenuBar: NSObject, NSMenuDelegate {
         m.addItem(.separator())
         m.addItem(info("Desk: any key + Touch ID · ⌃⌥⌘L locks", "keyboard"))
         m.addItem(action("About TailCurtain \(appVersion)", "info.circle", #selector(about)))
+        if let r = updater.offer { m.addItem(action("Install Update \(r.version)…", "arrow.down.circle", #selector(showUpdate))) }
+        else { m.addItem(action("Check for Updates…", "arrow.triangle.2.circlepath", #selector(checkForUpdates))) }
         m.addItem(action("Quit TailCurtain", "power", #selector(quit)))
     }
 
@@ -1357,6 +1370,9 @@ final class MenuBar: NSObject, NSMenuDelegate {
     @objc func openSetup() { setup.show() }
     @objc func showLog() { NSWorkspace.shared.open(URL(fileURLWithPath: logFile)) }
     @objc func about() { NSWorkspace.shared.open(URL(string: "https://github.com/gunsyswll/TailCurtain")!) }
+    let updateWindow = UpdateWindow()
+    @objc func checkForUpdates() { updater.check(asked: true); updateWindow.show() }
+    @objc func showUpdate() { updateWindow.show() }
     @objc func quit() {
         curtain.closeCover()
         restoreDisplays()
@@ -1367,7 +1383,9 @@ final class MenuBar: NSObject, NSMenuDelegate {
 }
 let setup = SetupWindow()
 let authenticatorWindow = AuthenticatorWindow()
+let updater = Updater()
 let menuBar = MenuBar()
+updater.onChange = { menuBar.updateWindow.refresh(); menuBar.settings.refresh() }
 var signalSources: [DispatchSourceSignal] = []
 
 func onSignal(_ sig: Int32, _ handler: @escaping () -> Void) {
@@ -1422,10 +1440,11 @@ for n in [NSWorkspace.didWakeNotification, NSWorkspace.screensDidWakeNotificatio
     }
 }
 log("start \(appVersion): accessibility=\(AXIsProcessTrusted()) touch_id=\(config.touchID) block_system_shortcuts=\(config.blockSystemShortcuts) desk_alerts=\(config.deskAlerts) learn=\(config.learn)")
+updater.begin(handover)
 authenticator.load()
 log("authenticator code: \(authenticator.enabled ? "on" : "not set up")")
 // .common: also while a menu or dialog is open, or leaving one open would keep the curtain away
-RunLoop.main.add(Timer(timeInterval: 1, repeats: true) { _ in curtain.tick(); menuBar.refreshIcon(); setup.refresh() }, forMode: .common)
+RunLoop.main.add(Timer(timeInterval: 1, repeats: true) { _ in curtain.tick(); menuBar.refreshIcon(); setup.refresh(); updater.tick() }, forMode: .common)
 // 10 Hz: colours put back by something else, and desk typing the filter cannot see
 let fastTimer = DispatchSource.makeTimerSource(flags: .strict, queue: .main)
 fastTimer.schedule(deadline: .now() + 1, repeating: 0.1, leeway: .milliseconds(20))

@@ -10,6 +10,7 @@ If you know Linux: this is `vlock -a` for the Mac desktop.
 | --- | --- |
 | Blackout | `CGSetDisplayTransferByTable` with an all-zero table, re-applied every second and on display changes (macOS resets gamma on wake). `CGDisplayRestoreColorSyncSettings` on stop. |
 | Backlight | The built-in screen's brightness is set to 0 through the private `DisplayServices.framework`, checked every second, and set back when the picture returns. The old value is kept in `~/.cache/tailcurtain.brightness` meanwhile, for the next start after a crash. External monitors: colours only. |
+| Updates | `update.json` in the newest GitHub release holds version, size, SHA-256 and notes of `TailCurtain.zip`, signed with Ed25519; the public key is in `Sources/Update.swift`. Checked before the swap: that signature, size and hash, the code signature, bundle ID and version, and that the new program starts at all. The two apps trade places with `renamex_np(RENAME_SWAP)` and launchd starts the new one, which keeps a running pause. The old version stays for a minute; a fourth start within that time puts it back. Releases are signed with the same self-signed certificate each time, which is why the permissions stay. |
 | Input filter | `CGEventTap` at the HID level (session level with `block_system_shortcuts` off), kept in front of other apps' filters. Drops events with `eventSourceStateID == 1` (HID system state) **and** `eventSourceUnixProcessID == 0`. Everything else passes. |
 | Desk combo | ⌃⌥⌘L is honoured from any HID-state event, so the person at the desk always has a way back even if their input carried a process ID. |
 | Touch ID | Desk input while curtained opens `LAContext.evaluatePolicy(.deviceOwnerAuthenticationWithBiometrics)` with an `LAAuthenticationView` inside a full-screen black window (gamma restored so it is visible), so macOS shows no Touch ID panel of its own. Desk input stays blocked; esc cancels. Success pauses without locking. |
@@ -44,6 +45,7 @@ Every option is a line in `~/.config/tailcurtain/config`, and all but those mark
 | `prompt_timeout`, `pause_idle` | Touch ID prompt timeout; desk-idle seconds before a desk pause ends. | `VLOCK_PROMPT_TIMEOUT` |
 | `desk_helpers` | Apps that turn trackpad touches into clicks or keys of their own (MiddleClick, BetterTouchTool…). Their events count as the desk. File only (no switch in Settings). | |
 | `tail_wag` | Animate the menu bar icon while the curtain is paused. Still when macOS Reduce Motion is on. | |
+| `check_updates`, `install_updates` | Ask GitHub for a new version at the start and once a day (on); install it without asking, while the curtain is open (off). | |
 | `learn` | Log every distinct event source / sender pid (use once on a new Mac). | |
 | `remote_bundle`, `remote_port` | Remote-desktop app whose viewers the menu counts. | |
 
@@ -68,6 +70,7 @@ All on one Mac (M5 Max, macOS 27), 2026-12-30 to 2027-01-01:
 - Lid closed and opened, an external monitor plugged in and pulled out, with the curtain on or the prompt up: a separate program read the colours and window positions of every screen and never found the desktop visible.
 - A real password field in another program, real typing at the desk: one character reached it, then the cover was up.
 - System shortcuts pressed at the desk under the curtain (⇧⌘3, ⇧⌘5, ⌥⌘Esc, ⌘Space) and trackpad swipes: nothing happened, and no screenshot file appeared.
+- Updater, with a test copy and a local server: refused a forged `update.json`, a damaged download, a changed app, a wrong version number, a program that does not start and a version for a newer macOS; held back a differently signed one until somebody agrees; kept the old app when its folder could not be written. A good update kept the running pause. An update that crashed after each start was undone at the fourth one.
 - Installing from the disk image: opened from Applications, the app adds its login item and moves over to it; a killed app comes back; one quit from the menu stays quit until it is opened again.
 
 **Not measured:** Lock Screen. The comparison in the README describes how macOS works. Also open: that desk input reports process ID 0 on other Macs (run with `TC_LEARN=1`, press some keys at the desk and check the log), and Intel Macs.
