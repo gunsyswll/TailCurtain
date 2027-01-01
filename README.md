@@ -58,7 +58,7 @@ The setup window checks each step and ticks it off. The last one is a trial: the
 - **Or your password**: <kbd>⌃⌥⌘L</kbd> locks the Mac and pauses the curtain.
 - **Pause from the menu**: 5 minutes to 2 hours, a time you choose, or until you resume. The menu also shows how many TailRemote viewers are connected; to count those of another app, enter it in Settings.
 - **Desk alerts**: runs a command of yours when someone touches the desk, fails Touch ID or uses the shortcut.
-- **Fails open**: if TailCurtain quits or crashes, macOS gives the display and the input back by itself. Without its permission it never blacks out.
+- **Fails open**: if TailCurtain quits or crashes, macOS gives the display and the input back by itself (on a MacBook, [turn the brightness up](#if-something-goes-wrong) if the screen stays dark). Without its permission it never blacks out.
 
 > **This is a privacy convenience, not a security boundary.** It keeps a passer-by from watching or typing. It does not stop malicious software on the Mac (any local process can post input), and it does nothing against theft. Use FileVault for that.
 
@@ -117,7 +117,7 @@ Quitting from the menu lasts until the next login; after a crash the app starts 
 
 ## If something goes wrong
 
-TailCurtain fails open: a crash or quit gives the display and input back (verified with `kill -9`). From another machine: `ssh` in and `launchctl bootout gui/$(id -u)/local.tailcurtain` (or `./uninstall.sh`). From the remote view: menu → Pause or Quit. At the desk without Touch ID or a code: <kbd>⌃⌥⌘L</kbd>, then your password. Without Accessibility permission it never blacks out.
+TailCurtain fails open: a crash or quit gives the display and input back (verified with `kill -9`). The backlight of a built-in screen is the exception: macOS does not turn it back on after a crash. TailCurtain does when it starts again, within about 10 seconds; if it does not start, press the brightness-up key. From another machine: `ssh` in and `launchctl bootout gui/$(id -u)/local.tailcurtain` (or `./uninstall.sh`). From the remote view: menu → Pause or Quit. At the desk without Touch ID or a code: <kbd>⌃⌥⌘L</kbd>, then your password. Without Accessibility permission it never blacks out.
 
 ## More
 

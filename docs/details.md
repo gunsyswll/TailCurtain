@@ -9,6 +9,7 @@ If you know Linux: this is `vlock -a` for the Mac desktop.
 | Piece | Mechanism |
 | --- | --- |
 | Blackout | `CGSetDisplayTransferByTable` with an all-zero table, re-applied every second and on display changes (macOS resets gamma on wake). `CGDisplayRestoreColorSyncSettings` on stop. |
+| Backlight | The built-in screen's brightness is set to 0 through the private `DisplayServices.framework`, checked every second, and set back when the picture returns. The old value is kept in `~/.cache/tailcurtain.brightness` meanwhile, for the next start after a crash. External monitors: colours only. |
 | Input filter | `CGEventTap` at the HID level (session level with `block_system_shortcuts` off), kept in front of other apps' filters. Drops events with `eventSourceStateID == 1` (HID system state) **and** `eventSourceUnixProcessID == 0`. Everything else passes. |
 | Desk combo | ⌃⌥⌘L is honoured from any HID-state event, so the person at the desk always has a way back even if their input carried a process ID. |
 | Touch ID | Desk input while curtained opens `LAContext.evaluatePolicy(.deviceOwnerAuthenticationWithBiometrics)` with an `LAAuthenticationView` inside a full-screen black window (gamma restored so it is visible), so macOS shows no Touch ID panel of its own. Desk input stays blocked; esc cancels. Success pauses without locking. |

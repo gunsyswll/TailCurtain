@@ -22,6 +22,7 @@
 //
 // Fails open: gamma tables and event taps belong to this process, so if it exits or crashes
 // macOS restores the display and input on its own. It never blacks out without a live input tap.
+// The exception is the backlight of the built-in screen: see Backlight.swift.
 //
 // Derived from acamarata/curtain (MIT, © Aric Camarata, commit 0b2295f): the gamma-zero blackout
 // and the event-source input filter; see NOTICE.
@@ -32,7 +33,7 @@ import Darwin
 import LocalAuthentication
 import LocalAuthenticationEmbeddedUI
 
-let appVersion = "1.0.0"   // the build scripts read it from here
+let appVersion = "1.0.1"   // the build scripts read it from here
 let env = ProcessInfo.processInfo.environment
 let home = NSHomeDirectory() as NSString
 let stateFile = home.appendingPathComponent(".cache/tailcurtain.state")
@@ -213,8 +214,11 @@ func isBlack(_ d: CGDirectDisplayID) -> Bool {
     return r[last] <= 0.001 && g[last] <= 0.001 && b[last] <= 0.001
 }
 
-func blackOut() { for d in onlineDisplays() where !isBlack(d) { CGSetDisplayTransferByTable(d, 256, zeros, zeros, zeros) } }
-func restoreDisplays() { CGDisplayRestoreColorSyncSettings() }
+func blackOut() {
+    for d in onlineDisplays() where !isBlack(d) { CGSetDisplayTransferByTable(d, 256, zeros, zeros, zeros) }
+    backlight.off()
+}
+func restoreDisplays() { CGDisplayRestoreColorSyncSettings(); backlight.on() }
 
 // Gamma changes and window changes reach the panel on different frames. To never show the desktop
 // for even one frame: put the black cover up first and lift the gamma only once it has been drawn;
@@ -530,6 +534,12 @@ struct TrialResult: Equatable {
     }
 }
 
+extension Date {
+    /// Not `Date() >= self`: built with the macOS 27.3 SDK, that calls an operator in Foundation that the SDK says
+    /// is in macOS 27.2, but the 27.2 beta 26B5091g does not have it, and the app crashes.
+    var hasPassed: Bool { timeIntervalSinceNow <= 0 }
+}
+
 final class Curtain {
     let gate = Gate()                   // shared with the filter thread
     var tap: CFMachPort? { didSet { let t = tap; gate.with { $0.tap = t } } }
@@ -607,7 +617,7 @@ final class Curtain {
 
     private func watchTrial() {
         guard let t = trial else { return }
-        if Date() >= t.ends && !prompting { endTrial(unlocked: false); return }   // a prompt closes by itself
+        if t.ends.hasPassed && !prompting { endTrial(unlocked: false); return }   // a prompt closes by itself
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.25) { [weak self] in self?.watchTrial() }
     }
 
@@ -785,7 +795,7 @@ final class Curtain {
     /// Desk input while curtained: cover + (optionally) the Touch ID prompt. Success pauses the
     /// curtain without locking (bots keep running); anything else puts the blackout back.
     func deskWake(simulateFailure: Bool = false, mustCover: Bool = false) {
-        guard curtained, !locking, Date() >= cooldownUntil else { return }
+        guard curtained, !locking, cooldownUntil.hasPassed else { return }
         lastDeskActivity = Date()
         let code = authenticator.enabled
         var ctx: LAContext?
@@ -1004,13 +1014,15 @@ final class Curtain {
         if paused && pausedByDesk && Date().timeIntervalSince(lastDeskInput) >= config.pauseIdle {
             resume("\(Int(config.pauseIdle)) s desk idle")
         }
-        if paused, let until = menuPauseUntil, Date() >= until { resume("menu pause ended") }
+        if paused, let until = menuPauseUntil, until.hasPassed { resume("menu pause ended") }
         if !paused, tapAtHID, let p = filterAhead(), installTap(again: true), pushedBack.insert(p).inserted {
             log("\(NSRunningApplication(processIdentifier: p)?.localizedName ?? "pid \(p)") had its input filter in front: moved ours back to the front")
         }
         if prompting { checkDisplays() }
+        if !curtained { backlight.on() }   // left off by a crash, or the lid was closed when it should have come on
         if curtained {
             blackOut()
+            backlight.hold()
             writeState("curtained")
             for d in onlineDisplays() where CGDisplayIsActive(d) != 0 {
                 stubborn[d] = isBlack(d) ? 0 : (stubborn[d] ?? 0) + 1
@@ -1169,7 +1181,7 @@ final class MenuBar: NSObject, NSMenuDelegate {
     }
 
     private func play() {
-        let visiting = Date() >= nextVisit
+        let visiting = nextVisit.hasPassed
         if visiting { nextVisit = Date().addingTimeInterval(.random(in: 30...50)) }
         let clip = visiting ? visitFrames : wagFrames
         let start = DispatchTime.now().uptimeNanoseconds
