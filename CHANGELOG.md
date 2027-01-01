@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.1.6 — 2027-01-01
+
+- Fixed: after the first unlock in a new light, 1.1.5 remembered its own guess of 40 % as the right brightness for that light. Now it remembers only what you or macOS chose. What 1.1.5 remembered is not used.
+- On a Mac that never reports any light, the screen comes back at 40 % or brighter.
+
 ## 1.1.5 — 2027-01-01
 
 - Changed: the input filter is off while the Mac is locked, and TailCurtain only listens whether someone is at the desk. With the filter on, a password typed from a remote viewer was seen not to get through while a hand moved on the trackpad of the Mac.

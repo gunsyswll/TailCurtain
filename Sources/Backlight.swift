@@ -11,17 +11,19 @@ final class Backlight {
     private typealias GetAuto = @convention(c) (CGDirectDisplayID, UnsafeMutablePointer<Bool>) -> Int32
     private var get: Get?, set: Set?
     private var getAuto: GetAuto?
-    private let file: String
+    private let file: String, lightFile: String
     private var saved: Float?       // the brightness to go back to
     private var isOff = false
     private var cameOn = Date.distantPast
+    private var guess: Float?       // what `on` set without knowing better
     private var memory: LightMemory
     private var last: (step: Int, value: Float)?
     private lazy var sensors = Self.findSensors()
 
-    init(file: String) {
+    init(file: String, lightFile: String) {
         self.file = file
-        memory = LightMemory((try? String(contentsOfFile: file + ".light", encoding: .utf8)) ?? "")
+        self.lightFile = lightFile
+        memory = LightMemory((try? String(contentsOfFile: lightFile, encoding: .utf8)) ?? "")
         saved = (try? String(contentsOfFile: file, encoding: .utf8)).flatMap { Float($0) }.flatMap { $0 > 0 && $0 <= 1 ? $0 : nil }
         guard let h = dlopen("/System/Library/PrivateFrameworks/DisplayServices.framework/DisplayServices", RTLD_NOW),
               let g = dlsym(h, "DisplayServicesGetBrightness"), let s = dlsym(h, "DisplayServicesSetBrightness") else {
@@ -64,18 +66,21 @@ final class Backlight {
         let auto = isAutomatic(id), lux = auto ? light() : nil
         // at least 5 %: at the lock screen something other than this app was seen to lift 0 to 1 %, and that must not
         // be what comes back
-        let b = auto ? memory.brightness(in: lux, before: old) : max(old, 0.05)
+        let (b, known) = auto ? memory.brightness(in: lux, before: old) : (max(old, 0.05), true)
         guard set?(id, b) == 0 else { return }
         saved = nil
         cameOn = Date()
+        guess = known ? nil : b
         try? FileManager.default.removeItem(atPath: file)
         log("backlight on (brightness \(b)\(auto ? ", automatic, light \(lux.map { "\(Int($0)) lux" } ?? "unknown")" : ""))")
         guard auto else { return }
         // the sensor may still have had the light of a moment ago
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { [weak self] in
             guard let self, !self.isOff, let now = self.brightness(), abs(now.value - b) < 0.02 else { return }
-            let better = self.memory.brightness(in: self.light(), before: old)
-            if abs(better - b) > 0.05, self.set?(now.id, better) == 0 { log("backlight \(better): the light is different now") }
+            let (better, known) = self.memory.brightness(in: self.light(), before: old)
+            guard abs(better - b) > 0.05, self.set?(now.id, better) == 0 else { return }
+            self.guess = known ? nil : better
+            log("backlight \(better): the light is different now")
         }
     }
 
@@ -83,11 +88,13 @@ final class Backlight {
     func notice() {
         guard !isOff, saved == nil, Date().timeIntervalSince(cameOn) > 3, let now = brightness(), now.value >= 0.05,
               isAutomatic(now.id), let lux = light() else { last = nil; return }
+        // the app's own guess is nothing to remember, until the user or macOS has changed it
+        if let g = guess { if abs(g - now.value) < 0.02 { return }; guess = nil }
         let this = (step: LightMemory.step(lux), value: now.value)
         defer { last = this }
         // not while macOS is still moving towards it
         guard let last, last.step == this.step, abs(last.value - this.value) < 0.005, memory.note(this.step, this.value) else { return }
-        try? memory.text.write(toFile: file + ".light", atomically: true, encoding: .utf8)
+        try? memory.text.write(toFile: lightFile, atomically: true, encoding: .utf8)
     }
 
     private func isAutomatic(_ id: CGDirectDisplayID) -> Bool {
@@ -135,14 +142,17 @@ struct LightMemory {
         return true
     }
 
-    func brightness(in lux: Double?, before old: Float) -> Float {
-        let guess = max(old, 0.4)                   // not known: bright enough to read
-        guard let lux else { return guess }
+    /// known: the screen has been like that in about this light, within an octave and a half.
+    func brightness(in lux: Double?, before old: Float) -> (value: Float, known: Bool) {
+        let guess = max(old, 0.4)                   // bright enough to read
+        // a Mac that has never reported any light: its 0 says nothing
+        guard let lux, lux > 0 || seen.keys.contains(where: { $0 > 0 }) else { return (guess, false) }
         let here = Self.step(lux)
-        guard let near = seen.min(by: { (abs($0.key - here), -$0.key) < (abs($1.key - here), -$1.key) }) else { return guess }
-        if abs(near.key - here) <= 3 { return near.value }
-        return near.key < here ? max(near.value, guess) : min(near.value, guess)
+        guard let near = seen.min(by: { (abs($0.key - here), -$0.key) < (abs($1.key - here), -$1.key) }) else { return (guess, false) }
+        if abs(near.key - here) <= 3 { return (near.value, true) }
+        return (near.key < here ? max(near.value, guess) : min(near.value, guess), false)
     }
 }
 
-let backlight = Backlight(file: home.appendingPathComponent(".cache/tailcurtain.brightness"))
+let backlight = Backlight(file: home.appendingPathComponent(".cache/tailcurtain.brightness"),
+                          lightFile: home.appendingPathComponent(".cache/tailcurtain.light"))
