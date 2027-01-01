@@ -20,7 +20,7 @@ Lock Screen closes the screen for everyone, you and your automation included. Ba
 
 | | Lock Screen | TailCurtain |
 | --- | --- | --- |
-| Background programs, downloads, servers | Keep running, as long as the Mac does not sleep | The same |
+| Background programs, downloads, servers | Keep running, as long as the Mac does not sleep | Keep running: the Mac does not go to sleep by itself |
 | Automation that clicks or types on the screen | **Stops working** | **Keeps working** |
 | You work on the Mac remotely | After you unlock, the desk shows everything | **The desk stays black** |
 | Someone at the desk | Needs your password or fingerprint | Needs your fingerprint, a 6-digit code or your password |
@@ -56,6 +56,7 @@ The setup window checks each step and ticks it off. The last one is a trial: the
 - **Touch ID at the desk**: press any key, click or touch the trackpad, then touch the sensor. The desk is yours until it has been idle for 5 minutes. This does not lock the Mac, so automation keeps running.
 - **Or a 6-digit code**: from Google Authenticator or a similar app, for when Touch ID does not work or there is none. Checked offline.
 - **Or your password**: <kbd>⌃⌥⌘L</kbd> locks the Mac and pauses the curtain.
+- **Keeps the Mac awake under the curtain**: it does not turn the screen off, lock or go to sleep by itself. That goes for battery too, so plug a MacBook in. Closing the lid or choosing Sleep still works.
 - **Pause from the menu**: 5 minutes to 2 hours, a time you choose, or until you resume. The menu also shows how many TailRemote viewers are connected; to count those of another app, enter it in Settings.
 - **Desk alerts**: runs a command of yours when someone touches the desk, fails Touch ID or uses the shortcut.
 - **Updates itself if you want**: looks for a new version once a day and offers it in the menu, or installs it by itself while the curtain is open. Every update has to carry a signature made with a key that is not on GitHub.
@@ -121,7 +122,7 @@ Quitting from the menu lasts until the next login; after a crash the app starts 
 
 ## If something goes wrong
 
-TailCurtain fails open: a crash or quit gives the display and input back (verified with `kill -9`). The backlight of a built-in screen is the exception: macOS does not turn it back on after a crash. TailCurtain does when it starts again, within about 10 seconds; if it does not start, press the brightness-up key. From another machine: `ssh` in and `launchctl bootout gui/$(id -u)/local.tailcurtain` (or `./uninstall.sh`). From the remote view: menu → Pause or Quit. At the desk without Touch ID or a code: <kbd>⌃⌥⌘L</kbd>, then your password. Without Accessibility permission it never blacks out.
+TailCurtain fails open: a crash or quit gives the display and input back (verified with `kill -9`). The backlight of a built-in screen is the exception: macOS does not turn it back on after a crash. TailCurtain does when it starts again, within about 10 seconds; if it does not start, press the brightness-up key. From another machine: `ssh` in and `launchctl bootout gui/$(id -u)/local.tailcurtain` (or `./uninstall.sh`). From the remote view: menu → Pause or Quit. At the desk without Touch ID or a code: <kbd>⌃⌥⌘L</kbd>, then your password. If the Mac was already locked, touch the keyboard or trackpad: the curtain makes way for the lock screen. Without Accessibility permission it never blacks out.
 
 ## More
 

@@ -52,7 +52,9 @@ final class Backlight {
     /// With the lid closed there is nothing to set: the value is kept, and `tick` tries again.
     func on() {
         isOff = false
-        guard let b = saved, let id = screen, set?(id, b) == 0 else { return }
+        // at least 5 %: at the lock screen something other than this app was seen to lift 0 to 1 %, and that must not
+        // be what comes back
+        guard let b = saved.map({ max($0, 0.05) }), let id = screen, set?(id, b) == 0 else { return }
         saved = nil
         try? FileManager.default.removeItem(atPath: file)
         log("backlight on (brightness \(b))")

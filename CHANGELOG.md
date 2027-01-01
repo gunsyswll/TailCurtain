@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.1.2 — 2027-01-01
+
+- Fixed: when the Mac had locked itself, for example after sleep, the curtain could come down over the lock screen, and nobody at the desk could see it or type the password. Now the first touch brings the lock screen back. If the Mac is then unlocked from somewhere else, the curtain returns.
+- The Mac no longer turns its screen off, locks or goes to sleep by itself while the curtain is up, on battery either. Closing the lid, choosing Sleep and locking still work.
+- If a screen stays black after the curtain has opened, TailCurtain notices and brings the picture back.
+
 ## 1.1.1 — 2027-01-01
 
 - Turning the curtain on from the menu no longer brings up the Touch ID prompt because your hand is still on the trackpad. The prompt covers the screen for remote viewers too.

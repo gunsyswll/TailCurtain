@@ -227,7 +227,7 @@ done in 42s</div></div>
     <p class="sub">Often you should. Locking does not stop background programs, and it is the safer choice. But it closes the screen for you and your automation too, not only for the room.</p>
     <table class="cmp">
       <tr><th></th><th>Lock Screen</th><th>TailCurtain</th></tr>
-      <tr><td>Background programs, downloads, servers</td><td data-l="Lock Screen">Keep running, as long as the Mac does not sleep</td><td data-l="TailCurtain">The same</td></tr>
+      <tr><td>Background programs, downloads, servers</td><td data-l="Lock Screen">Keep running, as long as the Mac does not sleep</td><td data-l="TailCurtain">Keep running: the Mac does not go to sleep by itself</td></tr>
       <tr><td>Automation that clicks or types on the screen</td><td data-l="Lock Screen">Stops working: it meets the lock screen</td><td data-l="TailCurtain" class="win1">Keeps working</td></tr>
       <tr><td>You work on the Mac remotely</td><td data-l="Lock Screen">After you unlock, the desk shows everything</td><td data-l="TailCurtain" class="win1">The desk stays black</td></tr>
       <tr><td>Someone at the desk</td><td data-l="Lock Screen">Sees the lock screen, needs your password or fingerprint</td><td data-l="TailCurtain">Sees black, needs your fingerprint, a 6&#8209;digit code or your password</td></tr>
@@ -280,7 +280,7 @@ done in 42s</div></div>
         <div class="act has-sub">Activity<span class="chev">›</span></div>
         <hr>
         <div class="dis">Desk: any key + Touch ID · ⌃⌥⌘L locks</div>
-        <div class="act">About TailCurtain 1.1.1</div>
+        <div class="act">About TailCurtain 1.1.2</div>
         <div class="act">Check for Updates…</div>
         <div class="act">Quit TailCurtain</div>
       </div>
@@ -391,7 +391,7 @@ cd TailCurtain
       <li><b>Crash or quit:</b> macOS gives the display and input back by itself. Verified with <code>kill -9</code>. If a MacBook's own screen stays dark, press the brightness-up key.</li>
       <li><b>From another machine:</b> <code>ssh</code> in and run <code>launchctl bootout gui/$(id -u)/local.tailcurtain</code>, or <code>./uninstall.sh</code>.</li>
       <li><b>From your remote-desktop view:</b> menu bar icon → Pause, or Quit TailCurtain.</li>
-      <li><b>At the desk without Touch ID or a code:</b> <kbd>⌃⌥⌘L</kbd> locks the Mac; unlock with your password.</li>
+      <li><b>At the desk without Touch ID or a code:</b> <kbd>⌃⌥⌘L</kbd> locks the Mac; unlock with your password. Already locked? Touch the keyboard or trackpad, and the curtain makes way for the lock screen.</li>
       <li><b>No Accessibility permission:</b> it never blacks out the screen without a working input filter.</li>
     </ol>
   </div>
