@@ -5,7 +5,7 @@ import UniformTypeIdentifiers
 
 // Setup window: what a new user has to do after installing, one step at a time, each one checked
 // live. It opens by itself on the first run and when the Accessibility grant is missing, and from the
-// menu (Finish Setup… / Check Setup…) at any time. Until "Turn On the Curtain" is pressed on a new
+// menu (Finish Setup…) while something is missing, and from Settings → General (Check Setup…) at any time. Until "Turn On the Curtain" is pressed on a new
 // install the screen never goes black, whatever has been granted.
 
 /// Everything the window shows, read fresh each second.

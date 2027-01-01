@@ -43,6 +43,8 @@ Some remote-desktop tools can blank the desk too, but only while you are connect
 
 **Does it work on a Mac mini or with external monitors?** It blacks out every screen macOS controls the colours of, not only a built-in one. Without a Touch ID keyboard, use a 6-digit code or the password at the desk. An LCD monitor keeps a faint glow, see [the limits](#what-it-does-not-stop).
 
+**Can it tell me when someone touches the Mac?** Yes, with a message to your phone, Slack, Discord or mail. See [Desk alerts](#desk-alerts).
+
 **Is it a screen lock?** No. It keeps people nearby from watching and typing. Against someone who wants to break in, use Lock Screen.
 
 ## In the menu bar
@@ -53,9 +55,10 @@ Some remote-desktop tools can blank the desk too, but only while you are connect
 
 ## Set up in five steps
 
-| Setup, in light mode | Settings, in dark mode |
-| --- | --- |
-| ![Set Up TailCurtain: five steps, four ticked off, the last one is a 15-second trial](docs/setup.png) | ![General settings: Touch ID, authenticator, prompt timeout, shortcuts, cover message, cat; the tabs are General, Alerts, Remote, Updates, About](docs/settings.png) |
+<table>
+<tr><th width="50%">Setup, in light mode</th><th width="50%">Settings, in dark mode</th></tr>
+<tr><td width="50%"><img src="docs/setup.png" alt="Set Up TailCurtain: five steps, four ticked off, the last one is a 15-second trial"></td><td width="50%"><img src="docs/settings.png" alt="General settings: Touch ID, authenticator, prompt timeout, shortcuts, cover message, menu bar, Check Setup; the tabs are General, Alerts, Remote, Updates, About"></td></tr>
+</table>
 
 The setup window checks each step and ticks it off. The last one is a trial: the screen goes black for 15 seconds and comes back by itself. Apart from that, the screen stays on until you turn the curtain on.
 
@@ -68,9 +71,12 @@ The setup window checks each step and ticks it off. The last one is a trial: the
 - **Touch ID at the desk**: press any key, click or touch the trackpad, then touch the sensor. The desk is yours until it has been idle for 5 minutes. This does not lock the Mac, so automation keeps running.
 - **Or a 6-digit code**: from Google Authenticator or a similar app, for when Touch ID does not work or there is none. Checked offline.
 - **Or your password**: <kbd>⌃⌥⌘L</kbd> locks the Mac and pauses the curtain.
+- **Really dark**: on a MacBook the backlight goes off too. The brightness that comes back fits the light in the room.
+- **A message on the cover**, if you want one, such as "Server at work, please do not touch".
 - **Keeps the Mac awake under the curtain**: it does not turn the screen off, lock or go to sleep by itself. That goes for battery too, so plug a MacBook in. Closing the lid or choosing Sleep still works.
-- **Pause from the menu**: 5 minutes to 2 hours, a time you choose, or until you resume. The menu also shows how many TailRemote viewers are connected; to count those of another app, enter it in Settings.
-- **Desk alerts**: runs a command of yours when someone touches the desk, fails Touch ID or uses the shortcut.
+- **Pause from the menu**: 5 minutes to 2 hours, a time you choose, or until you resume.
+- **See what happened**: *Activity* in the menu shows how many viewers are connected, how many desk events were blocked, failed unlocks, and when someone last touched the desk.
+- **[Desk alerts](#desk-alerts)**: get a message on your phone when someone touches the desk, unlocks it or tries to.
 - **Updates itself if you want**: looks for a new version once a day and offers it in the menu, or installs it by itself while the curtain is open. Every update has to carry a signature made with a key that is not on GitHub.
 - **Fails open**: if TailCurtain quits or crashes, macOS gives the display and the input back by itself (on a MacBook, [turn the brightness up](#if-something-goes-wrong) if the screen stays dark). Without its permission it never blacks out.
 
@@ -106,11 +112,9 @@ You need macOS 13 or later. Tested on macOS 27 with Apple silicon (M5 Max); the 
    4. **Check Your Way In**: is your remote-desktop app running, and is a device connected?
    5. **Try It for 15 Seconds**: the screen goes black and comes back by itself.
 
-Apart from the trial, the screen stays on until you press **Turn On the Curtain** there (or set `setup_done = on` in the config, for an unattended install). Open the window again any time from the menu: **Check Setup…**. It also opens by itself if the Accessibility permission goes missing.
+Apart from the trial, the screen stays on until you press **Turn On the Curtain** there (or set `setup_done = on` in the config, for an unattended install). Open the window again any time with **Check Setup…** in Settings → General. It also opens by itself if the Accessibility permission goes missing.
 
 **Update:** TailCurtain asks GitHub for a new version when it starts and once a day, and sends nothing but its own version number. When there is one, choose **Install Update** in the menu or in Settings → Updates. There you can also switch the check off, or let it install updates by itself; it does that only while the curtain is open, because it restarts for about a second. The Accessibility permission stays. If a new version keeps crashing in its first minute, the old one comes back.
-
-*From 1.0.x:* quit TailCurtain from its menu, drag the new version over the old one and open it. Once only, macOS treats it as a different app and ignores the old permission, even though System Settings still shows it switched on. The setup window opens by itself: click **Open System Settings** there, which clears the old entry, and switch TailCurtain on again. An authenticator has to be set up again too.
 
 **Uninstall:** quit TailCurtain from its menu and drag it to the Trash. The login item it leaves behind does nothing without the app; to remove that too: `rm ~/Library/LaunchAgents/local.tailcurtain.plist`.
 
@@ -132,7 +136,34 @@ cd TailCurtain
 
 At the desk, press any key, click or touch the trackpad, then put your finger on Touch ID. While the prompt is up, a remote viewer sees the black cover too, and clicks from automation do not get through. It closes after 30 seconds, or with esc, also from the remote side.
 
+**Lock Screen Now** in the menu locks the whole Mac, for you and your automation too. **Activity** has the numbers and the log (`~/Library/Logs/TailCurtain/tailcurtain.log`). It counts the viewers of TailRemote; for another app, enter it in Settings → Remote.
+
 Quitting from the menu lasts until the next login; after a crash the app starts again. A ⚠ in the menu bar means the Accessibility permission is missing and nothing is blacked out.
+
+## Desk alerts
+
+![Alerts settings: run a command when someone uses the desk, the command, and a button that sends a test alert](docs/alerts.png)
+
+TailCurtain can tell you when something happens at the desk. Switch it on in Settings → Alerts and choose a script of yours; TailCurtain runs it with the message as its only argument. You get a message when
+
+- someone touches the desk, also while the Mac is locked,
+- someone unlocks it, fails to, or gets the 6-digit code wrong five times,
+- <kbd>⌃⌥⌘L</kbd> is pressed there,
+- someone types there while a password field is open (the first key or two may have reached it),
+- a screen does not go black.
+
+At most one of each kind every 5 minutes. The message holds the Mac's name, the time and what happened:
+
+> [TailCurtain · Mac mini] Someone touched the desk at 15:12. The curtain stayed up.
+
+This script sends it to your phone with the free [ntfy](https://ntfy.sh) app:
+
+```sh
+#!/bin/sh
+exec curl -s --data-raw "$1" https://ntfy.sh/pick-a-long-random-name
+```
+
+Save it, for example as `~/bin/desk-alert`, make it executable (`chmod +x ~/bin/desk-alert`), subscribe to the same name in the ntfy app, and click **Send Test Alert**. Pick a name nobody can guess: whoever knows it can read along. Slack, Discord and mail work the same way, with their own line instead of the last one.
 
 ## If something goes wrong
 

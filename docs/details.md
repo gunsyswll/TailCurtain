@@ -43,13 +43,13 @@ Every option is a line in `~/.config/tailcurtain/config`, and all but those mark
 | --- | --- | --- |
 | `block_system_shortcuts` | Catch input at the HID level, before WindowServer acts on system shortcuts. Without it a screenshot shortcut (⇧⌘3/4/5) at the desk would save the real desktop. | `-s` |
 | `touch_id` | Desk key/trackpad → Touch ID prompt. Off: the desk only sees the cover message. | prompt |
-| `desk_alerts` + `notify_command` | Run your command with one message argument when the desk wakes the curtain, fails Touch ID or uses ⌃⌥⌘L. Rate-limited to one per kind per 5 minutes. | auth log |
+| `desk_alerts` + `notify_command` | Run your command with one message argument when the desk is touched (also while the Mac is locked), unlocked, fails to unlock or gets five codes wrong, uses ⌃⌥⌘L, types while a password field is open, or when a screen does not go black. At most one per kind per 5 minutes. An example is in the [README](../README.md#desk-alerts). | auth log |
 | `show_cover_message` + `cover_message` | Text on the cover when the desk is touched. | `VLOCK_MESSAGE` |
 | `prompt_timeout`, `pause_idle` | Touch ID prompt timeout; desk-idle seconds before a desk pause ends. | `VLOCK_PROMPT_TIMEOUT` |
 | `desk_helpers` | Apps that turn trackpad touches into clicks or keys of their own (MiddleClick, BetterTouchTool…). Their events count as the desk. File only (no switch in Settings). | |
 | `tail_wag` | Animate the menu bar icon while the curtain is paused. Still when macOS Reduce Motion is on. | |
 | `check_updates`, `install_updates` | Ask GitHub for a new version at the start and once a day (on); install it without asking, while the curtain is open (off). | |
-| `learn` | Log every distinct event source / sender pid (use once on a new Mac). | |
+| `learn` | Log every distinct event source / sender pid (use once on a new Mac). The log is `~/Library/Logs/TailCurtain/tailcurtain.log`. | |
 | `remote_bundle`, `remote_port` | Remote-desktop app whose viewers the menu counts. | |
 
 ## What was measured
@@ -57,9 +57,9 @@ Every option is a line in `~/.config/tailcurtain/config`, and all but those mark
 All on one Mac (M5 Max, macOS 27), 2026-12-30 to 2027-01-01:
 
 - Remote view during the blackout: normal (watched live through TailRemote for 20 s; used through RustDesk as well).
-- The same with the backlight off (1.1.0), through TailRemote: normal. The Touch ID prompt is what a viewer sees as a black screen.
+- The same with the backlight off, through TailRemote: normal. The Touch ID prompt is what a viewer sees as a black screen.
 - Gamma read-back: black while on, restored after SIGTERM, menu quit and `kill -9`.
-- Backlight of the built-in screen (1.0.1), read by a separate program: 0 while on, still 0 through a `kill -9` and the restart (colours normal for 1.2 s, backlight off), and back to the saved value when a real fingerprint opened the curtain.
+- Backlight of the built-in screen, read by a separate program: 0 while on, still 0 through a `kill -9` and the restart (colours normal for 1.2 s, backlight off), and back to the saved value when a real fingerprint opened the curtain.
 - TailRemote's injected input: `eventSourceStateID 0`, TailRemote's PID: passes.
 - `agent-desktop --headed` input: `eventSourceStateID 1`, the tool's own PID: passes (an earlier version filtered on the state ID alone and blocked it).
 - A forged process ID of 0 is overwritten by the system with the real sender's PID.

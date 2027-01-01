@@ -33,7 +33,7 @@ import Darwin
 import LocalAuthentication
 import LocalAuthenticationEmbeddedUI
 
-let appVersion = "1.1.12"   // the build scripts read it from here
+let appVersion = "1.0"   // the build scripts read it from here
 let env = ProcessInfo.processInfo.environment
 let home = NSHomeDirectory() as NSString
 let stateFile = home.appendingPathComponent(".cache/tailcurtain.state")
@@ -1505,7 +1505,7 @@ final class MenuBar: NSObject, NSMenuDelegate {
         m.addItem(.separator())
         switch curtain.mode {
         case .off:
-            m.addItem(action(curtain.held ? "Finish Setup…" : "Check Setup…", "checklist", #selector(openSetup)))
+            m.addItem(action("Finish Setup…", "checklist", #selector(openSetup)))
         case .paused where curtain.held:
             m.addItem(action("Finish Setup…", "checklist", #selector(openSetup)))
         case .paused:
@@ -1534,7 +1534,6 @@ final class MenuBar: NSObject, NSMenuDelegate {
         let st = action("Settings…", "gearshape", #selector(openSettings))
         st.keyEquivalent = ","
         m.addItem(st)
-        if curtain.mode != .off && !curtain.held { m.addItem(action("Check Setup…", "checklist", #selector(openSetup))) }
         if config.deskAlerts && config.notifyCommand.isEmpty { m.addItem(info("Desk alerts need a command (Settings → Alerts)", "exclamationmark.circle")) }
         if curtain.tap != nil && config.blockSystemShortcuts && !curtain.tapAtHID {
             m.addItem(info("HID level unavailable: using session level", "exclamationmark.circle"))
@@ -1575,7 +1574,7 @@ final class MenuBar: NSObject, NSMenuDelegate {
     @objc func lockNow() { lockScreen() }
     @objc func openSetup() { setup.show() }
     @objc func showLog() { NSWorkspace.shared.open(URL(fileURLWithPath: logFile)) }
-    @objc func about() { NSWorkspace.shared.open(URL(string: "https://github.com/gunsyswll/TailCurtain")!) }
+    @objc func about() { settings.show(about: true) }
     let updateWindow = UpdateWindow()
     @objc func checkForUpdates() { updater.check(asked: true); updateWindow.show() }
     @objc func showUpdate() { updateWindow.show() }

@@ -12,9 +12,13 @@ final class SettingsWindow: NSObject, NSWindowDelegate, NSTextFieldDelegate {
     private var codeButton: NSButton?
     private let updateStatus = NSTextField(wrappingLabelWithString: "")
     private var updateButton: NSButton?
+    private let tabs = NSTabViewController()
 
-    func show() {
+    func show(about: Bool = false) {
         if window == nil { build() }
+        // the menu leads to About; Settings… does not stay there
+        let last = tabs.tabViewItems.count - 1
+        if about { tabs.selectedTabViewItemIndex = last } else if window?.isVisible == false, tabs.selectedTabViewItemIndex == last { tabs.selectedTabViewItemIndex = 0 }
         refresh()
         NSApp.activate(ignoringOtherApps: true)
         window?.makeKeyAndOrderFront(nil)
@@ -159,14 +163,20 @@ final class SettingsWindow: NSObject, NSWindowDelegate, NSTextFieldDelegate {
                 checkbox("tail_wag", "Let the cat move while the curtain is paused"),
                 note("Stays still when Reduce Motion is on in System Settings."),
             ])),
+            ("Setup", column([
+                button("Check Setup…", #selector(checkSetup)),
+                noteFlat("The permission, the login item, Touch ID and your remote app, step by step, with a 15-second trial."),
+            ])),
         ])
         let alerts = page([
             ("Desk alerts", column([
                 checkbox("desk_alerts", "Run a command when someone uses the desk"),
-                note("When the desk wakes the curtain, fails to unlock or uses ⌃⌥⌘L. The command gets one message argument; at most one alert per kind every 5 minutes."),
+                note("Sent when someone touches the desk, unlocks it, fails to unlock it, uses ⌃⌥⌘L, or types there while a password field is open. Also when a screen does not go black."),
+                note("At most one alert of each kind every 5 minutes."),
             ])),
             ("Command", column([
                 field("notify_command", width: rightWidth, placeholder: "/path/to/script"),
+                noteFlat("A script or program of yours. It gets the message as its only argument."),
                 NSStackView(views: [button("Choose…", #selector(chooseCommand)), button("Send Test Alert", #selector(testAlert))]),
             ])),
         ])
@@ -202,13 +212,13 @@ final class SettingsWindow: NSObject, NSWindowDelegate, NSTextFieldDelegate {
         name.font = .systemFont(ofSize: 20, weight: .semibold)
         let version = NSTextField(labelWithString: "Version \(appVersion)")
         version.textColor = .secondaryLabelColor
-        let blurb = NSTextField(wrappingLabelWithString: "vlock -a for the Mac desktop. The local screen stays black and desk input is blocked; remote-desktop and automation input passes. Quitting or a crash gives the display back.")
+        let blurb = NSTextField(wrappingLabelWithString: "Lock the desk, not the Mac. The local screen stays black and desk input is blocked; remote-desktop and automation input passes. Quitting or a crash gives the display back.")
         blurb.alignment = .center
         blurb.textColor = .secondaryLabelColor
         blurb.font = .systemFont(ofSize: NSFont.smallSystemFontSize)
         blurb.translatesAutoresizingMaskIntoConstraints = false
         blurb.widthAnchor.constraint(equalToConstant: 340).isActive = true
-        let aboutStack = NSStackView(views: [icon, name, version, blurb, button("Website", #selector(openWebsite))])
+        let aboutStack = NSStackView(views: [icon, name, version, blurb, button("GitHub", #selector(openGitHub))])
         aboutStack.orientation = .vertical
         aboutStack.alignment = .centerX
         aboutStack.spacing = 8
@@ -227,7 +237,6 @@ final class SettingsWindow: NSObject, NSWindowDelegate, NSTextFieldDelegate {
         about.view = aboutView
         about.preferredContentSize = aboutView.fittingSize
 
-        let tabs = NSTabViewController()
         tabs.tabStyle = .toolbar
         tabs.addTabViewItem(tab(general, "General", "gearshape"))
         tabs.addTabViewItem(tab(alerts, "Alerts", "bell"))
@@ -382,7 +391,8 @@ final class SettingsWindow: NSObject, NSWindowDelegate, NSTextFieldDelegate {
         NSWorkspace.shared.open(URL(fileURLWithPath: configFile))
     }
     @objc private func showLogFile() { NSWorkspace.shared.open(URL(fileURLWithPath: logFile)) }
-    @objc private func openWebsite() { NSWorkspace.shared.open(URL(string: "https://github.com/gunsyswll/TailCurtain")!) }
+    @objc private func openGitHub() { NSWorkspace.shared.open(URL(string: Updater.website)!) }
+    @objc private func checkSetup() { setup.show() }
 
     func windowWillClose(_ n: Notification) { window?.makeFirstResponder(nil) }   // commit a field being edited
 }

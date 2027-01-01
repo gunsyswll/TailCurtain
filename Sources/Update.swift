@@ -28,7 +28,7 @@ struct Release: Codable, Equatable {
     }
 
     /// Goes into a web address, so digits and dots only.
-    static func wellFormed(_ v: String) -> Bool { v.range(of: #"^\d{1,4}\.\d{1,4}\.\d{1,4}$"#, options: .regularExpression) != nil }
+    static func wellFormed(_ v: String) -> Bool { v.range(of: #"^\d{1,4}(\.\d{1,4}){1,2}$"#, options: .regularExpression) != nil }
     func isNewer(than v: String) -> Bool { version.compare(v, options: .numeric) == .orderedDescending }
 
     var runsHere: Bool {

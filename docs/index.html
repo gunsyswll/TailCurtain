@@ -123,7 +123,7 @@ h2 { font-size: clamp(24px, 3.4vw, 32px); margin: 0 0 10px; letter-spacing: -.4p
 .nsmenu .act:hover { background: #2f6fd6; color: #fff; }
 .nsmenu hr { border: 0; border-top: 1px solid #454c57; margin: 5px 8px; }
 .menu-pair { display: flex; align-items: flex-start; gap: 0; }
-.menu-pair .submenu { margin-top: 182px; margin-left: -6px; min-width: 230px; }
+.menu-pair .submenu { margin-top: 59px; margin-left: -6px; min-width: 230px; }
 .nsmenu .hdr { line-height: 1.35; padding-top: 6px; padding-bottom: 6px; color: #e9ecef; }
 .nsmenu .hdr .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: #34c759; margin-right: 8px; vertical-align: 1px; }
 .nsmenu .sec { color: #9aa3ad; font-weight: 400; }
@@ -284,11 +284,14 @@ done in 42s</div></div>
     <table class="tbl">
       <tr><th>Piece</th><th>Mechanism</th></tr>
       <tr><td>Blackout</td><td><code>CGSetDisplayTransferByTable</code> with an all-zero table, re-applied every second and on display changes (macOS resets gamma on wake). Restored with <code>CGDisplayRestoreColorSyncSettings</code>.</td></tr>
+      <tr><td>Backlight</td><td>The built-in screen's brightness is set to 0 and comes back with the picture, at the value the screen last had in the present light.</td></tr>
       <tr><td>Input filter</td><td><code>CGEventTap</code> on its own thread, kept ahead of other apps' filters. An event is treated as the desk when its source state is the HID system state <b>and</b> it has no sending process (<code>eventSourceUnixProcessID == 0</code>). Everything else passes.</td></tr>
       <tr><td>Touch ID</td><td>Any desk key or trackpad touch opens a Touch ID prompt (<code>LAContext</code>, biometrics only) drawn inside a full-screen black window with Apple's embedded <code>LAAuthenticationView</code>, so no system panel pops up. Success pauses the curtain without locking, so automation keeps running.</td></tr>
       <tr><td>Authenticator code</td><td>Optional: the 6-digit code from Google Authenticator or any TOTP app (RFC 6238), checked on this Mac without a network. Digits are read by the input tap and still dropped, so nothing typed at the desk reaches another app. A code works once; five wrong ones stop codes for 5 minutes, then longer. The key is in the login keychain.</td></tr>
       <tr><td>Desk combo</td><td><kbd>⌃⌥⌘L</kbd> locks the Mac and pauses the curtain: the password fallback. Honoured from any hardware-state event, so the person at the desk always has a way back.</td></tr>
       <tr><td>Lock</td><td><code>SACLockScreenImmediate</code> from the system's <code>login.framework</code>.</td></tr>
+      <tr><td>Mac locked</td><td>No window can get in front of the lock screen, so the curtain stands aside while the Mac is locked: unlock as usual. Unlocked at the desk, the desk keeps the screen. Unlocked from a remote viewer, the screen at the desk goes black before the desktop shows.</td></tr>
+      <tr><td>Staying awake</td><td>An IOKit assertion while the curtain is up: the Mac does not turn the screen off, lock or sleep by itself. Closing the lid or choosing Sleep still works.</td></tr>
       <tr><td>Viewer count</td><td>A <code>libproc</code> socket scan of your remote-desktop app for established connections. Shown in the menu only; the curtain does not depend on it.</td></tr>
     </table>
     </div>
@@ -308,11 +311,10 @@ done in 42s</div></div>
         <div class="act">Lock Screen Now</div>
         <hr>
         <div class="act">Settings…</div>
-        <div class="act">Check Setup…</div>
         <div class="act has-sub">Activity<span class="chev">›</span></div>
         <hr>
         <div class="dis">Desk: any key + Touch ID · ⌃⌥⌘L locks</div>
-        <div class="act">About TailCurtain 1.1.12</div>
+        <div class="act">About TailCurtain 1.0</div>
         <div class="act">Check for Updates…</div>
         <div class="act">Quit TailCurtain</div>
       </div>
@@ -348,9 +350,11 @@ done in 42s</div></div>
       <tr><td>Block system shortcuts</td><td>Catches input at the HID level, before WindowServer acts on system shortcuts. Without it, a screenshot shortcut (⇧⌘3/4/5) at the desk would save the real desktop, because screenshots read the framebuffer, not the black display.</td><td><code>-s</code></td></tr>
       <tr><td>Touch ID at the desk</td><td>A key or trackpad touch opens the Touch ID prompt. Off: the desk only gets the cover message.</td><td>prompt</td></tr>
       <tr><td>Authenticator</td><td>Scan a QR code once, then a 6-digit code unlocks at the desk as well as Touch ID.</td><td>second auth method</td></tr>
-      <tr><td>Desk alerts</td><td>Runs your <code>notify_command</code> (Slack, Discord, ntfy, a mail script…) when someone at the desk wakes the curtain, fails Touch ID or uses the lock combo. Rate-limited.</td><td>auth log</td></tr>
+      <tr><td>Desk alerts</td><td>Runs your <code>notify_command</code> (ntfy, Slack, Discord, a mail script…) when someone touches the desk, unlocks it, fails to, uses ⌃⌥⌘L or types while a password field is open, and when a screen does not go black. At most one of each kind every 5 minutes. <a href="https://github.com/gunsyswll/TailCurtain#desk-alerts">Example script</a>.</td><td>auth log</td></tr>
       <tr><td>Message on cover</td><td>Shows your <code>cover_message</code> (for example "Server running. Please do not touch.") when the desk is touched.</td><td><code>VLOCK_MESSAGE</code></td></tr>
       <tr><td>Updates</td><td>Looks for a new version once a day. Installs it from the menu, or by itself while the curtain is open if you allow that.</td><td></td></tr>
+      <tr><td>Remote app</td><td>Whose viewers the menu counts: <code>remote_bundle</code> and <code>remote_port</code>, TailRemote unless you change it. Activity in the menu shows them, next to blocked events, failed unlocks and the log.</td><td></td></tr>
+      <tr><td>Log input sources</td><td><code>learn</code> writes each new kind of input and its sender to the log. Use it once on a new Mac to check the filter.</td><td></td></tr>
       <tr><td>Timeouts</td><td><code>prompt_timeout</code> for the Touch ID prompt, <code>pause_idle</code> before a desk pause ends.</td><td><code>VLOCK_PROMPT_TIMEOUT</code></td></tr>
     </table>
     </div>
