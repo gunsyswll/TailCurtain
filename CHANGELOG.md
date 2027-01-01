@@ -3,6 +3,7 @@
 ## 1.1.6 — 2027-01-01
 
 - Fixed: after the first unlock in a new light, 1.1.5 remembered its own guess of 40 % as the right brightness for that light. Now it remembers only what you or macOS chose. What 1.1.5 remembered is not used.
+- Fixed: just after the lid opens, the light sensor reads far too low. TailCurtain now looks at it again for two seconds.
 - On a Mac that never reports any light, the screen comes back at 40 % or brighter.
 
 ## 1.1.5 — 2027-01-01

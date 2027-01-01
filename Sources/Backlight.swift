@@ -16,6 +16,7 @@ final class Backlight {
     private var isOff = false
     private var cameOn = Date.distantPast
     private var guess: Float?       // what `on` set without knowing better
+    private var before: Float = 0, mine: Float = 0      // from before the curtain, and what was set after it
     private var memory: LightMemory
     private var last: (step: Int, value: Float)?
     private lazy var sensors = Self.findSensors()
@@ -74,14 +75,20 @@ final class Backlight {
         try? FileManager.default.removeItem(atPath: file)
         log("backlight on (brightness \(b)\(auto ? ", automatic, light \(lux.map { "\(Int($0)) lux" } ?? "unknown")" : ""))")
         guard auto else { return }
-        // the sensor may still have had the light of a moment ago
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { [weak self] in
-            guard let self, !self.isOff, let now = self.brightness(), abs(now.value - b) < 0.02 else { return }
-            let (better, known) = self.memory.brightness(in: self.light(), before: old)
-            guard abs(better - b) > 0.05, self.set?(now.id, better) == 0 else { return }
-            self.guess = known ? nil : better
-            log("backlight \(better): the light is different now")
-        }
+        // the sensor may still have the light of a moment ago, and it reads far too low just after the lid opens
+        before = old
+        mine = b
+        for s in [0.4, 1, 2] { DispatchQueue.main.asyncAfter(deadline: .now() + s) { [weak self] in self?.lookAgain() } }
+    }
+
+    private func lookAgain() {
+        // changed since by the user or macOS: leave it alone
+        guard !isOff, saved == nil, let now = brightness(), abs(now.value - mine) < 0.02 else { return }
+        let lux = light(), (better, known) = memory.brightness(in: lux, before: before)
+        guard abs(better - mine) > 0.05, set?(now.id, better) == 0 else { return }
+        mine = better
+        guess = known ? nil : better
+        log("backlight \(better): the light is \(lux.map { "\(Int($0)) lux" } ?? "unknown") now")
     }
 
     /// Once a second while the curtain is not up: which brightness goes with this light?
