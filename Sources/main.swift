@@ -1009,7 +1009,7 @@ final class Curtain {
         let stamp = (try? FileManager.default.attributesOfItem(atPath: configFile))?[.modificationDate] as? Date
         if stamp != configStamp { configStamp = stamp; config = Config.load(); log("settings reloaded"); apply() }
         if tap == nil {
-            if installTap() { log(held ? "input filter ready" : "curtain ON") } else {
+            if installTap() { log(held || paused ? "input filter ready" : "curtain ON") } else {
                 // no Accessibility grant: never black out without a way to see the desk
                 restoreDisplays()
                 writeState("no-accessibility")
