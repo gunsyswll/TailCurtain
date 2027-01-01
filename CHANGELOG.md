@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.1.9 — 2027-01-01
+
+- Fixed: in a dark room the screen could come back at 40 % instead of the dim brightness macOS had chosen, when TailCurtain had been started in the dark and had not yet remembered a brightness in the light.
+
 ## 1.1.8 — 2027-01-01
 
 - Fewer steps to allow the permission: TailCurtain is already in the list when System Settings opens, macOS 27.0 to 27.2 no longer shows a second dialog, and the setup window comes back by itself once it is allowed.

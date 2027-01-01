@@ -111,6 +111,11 @@ final class Backlight {
     }
 
     private func light() -> Double? {
+        let lux = readLight()
+        if let lux, lux > 0, memory.sensorWorks() { try? memory.text.write(toFile: lightFile, atomically: true, encoding: .utf8) }
+        return lux
+    }
+    private func readLight() -> Double? {
         sensors.compactMap { (IORegistryEntryCreateCFProperty($0, "CurrentLux" as CFString, kCFAllocatorDefault, 0)?.takeRetainedValue() as? NSNumber)?.doubleValue }.max()
     }
 
@@ -131,21 +136,30 @@ final class Backlight {
 /// now: that teaches macOS nothing new.
 struct LightMemory {
     private(set) var seen: [Int: Float] = [:]       // half octaves of lux
+    private(set) var works = false                  // the sensor has reported some light: its 0 means dark
 
     init(_ text: String = "") {
         for l in text.split(separator: "\n") {
             let p = l.split(separator: " ")
-            if p.count == 2, let k = Int(p[0]), let v = Float(p[1]), v >= 0.05, v <= 1 { seen[k] = v }
+            if l == "sensor works" { works = true }
+            if p.count == 2, let k = Int(p[0]), let v = Float(p[1]), v >= 0.05, v <= 1 { seen[k] = v; if k > 0 { works = true } }
         }
     }
-    var text: String { seen.sorted { $0.key < $1.key }.map { "\($0.key) \($0.value)\n" }.joined() }
+    var text: String { (works ? "sensor works\n" : "") + seen.sorted { $0.key < $1.key }.map { "\($0.key) \($0.value)\n" }.joined() }
 
     static func step(_ lux: Double) -> Int { Int((log2(max(lux, 0) + 1) * 2).rounded()) }
+
+    /// True if that is news.
+    mutating func sensorWorks() -> Bool {
+        defer { works = true }
+        return !works
+    }
 
     /// True if that is news.
     mutating func note(_ step: Int, _ value: Float) -> Bool {
         if let v = seen[step], abs(v - value) < 0.02 { return false }
         seen[step] = value
+        if step > 0 { works = true }
         return true
     }
 
@@ -153,7 +167,7 @@ struct LightMemory {
     func brightness(in lux: Double?, before old: Float) -> (value: Float, known: Bool) {
         let guess = max(old, 0.4)                   // bright enough to read
         // a Mac that has never reported any light: its 0 says nothing
-        guard let lux, lux > 0 || seen.keys.contains(where: { $0 > 0 }) else { return (guess, false) }
+        guard let lux, lux > 0 || works else { return (guess, false) }
         let here = Self.step(lux)
         guard let near = seen.min(by: { (abs($0.key - here), -$0.key) < (abs($1.key - here), -$1.key) }) else { return (guess, false) }
         if abs(near.key - here) <= 3 { return (near.value, true) }
