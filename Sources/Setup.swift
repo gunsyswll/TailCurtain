@@ -8,6 +8,15 @@ import UniformTypeIdentifiers
 // menu (Finish Setup… / Check Setup…) at any time. Until "Turn On the Curtain" is pressed on a new
 // install the screen never goes black, whatever has been granted.
 
+/// The permission that `AXIsProcessTrusted` is about. Apple keeps renaming it; the page in System Settings is the same.
+let accessName: String = {
+    if #available(macOS 27.3, *) { return "System & App Protection Override" }
+    if #available(macOS 27.0, *) { return "Device Control and Data Access" }
+    return "Accessibility"
+}()
+/// Since macOS 27.3 it can be given for single apps only.
+let choosesApps: Bool = { if #available(macOS 27.3, *) { return true } else { return false } }()
+
 /// Everything the window shows, read fresh each second.
 struct SetupStatus: Equatable {
     enum LoginItem { case on, switchedOff, missing }
@@ -123,13 +132,15 @@ final class SetupWindow: NSObject, NSWindowDelegate {
 
     private func steps(_ s: SetupStatus, stuck: Bool) -> [Step] {
         let access = Step(
-            title: "Allow Accessibility", done: s.trusted && s.filterRunning,
+            title: "Allow \(accessName)", done: s.trusted && s.filterRunning,
             line: s.trusted ? (s.filterRunning ? "Allowed. Desk input can be blocked." : "Allowed. Starting the input filter…")
                             : "Required. This is what lets TailCurtain block the keyboard and trackpad at the desk.",
-            how: ["Click Open Accessibility Settings.", "Find TailCurtain in the list and switch it on.",
+            how: ["Click Open System Settings.",
+                  choosesApps ? "Allow TailCurtain and choose Override System Protections, not single apps: the curtain blocks the keyboard for all of them."
+                              : "Find TailCurtain in the list and switch it on.",
                   "Confirm with Touch ID or your password. The tick here appears by itself."],
             note: stuck ? "Already switched on there? That entry is for an older build: select TailCurtain, remove it with “−”, then click the button again." : nil,
-            buttons: [("Open Accessibility Settings", #selector(openAccessibility))], canSkip: false)
+            buttons: [("Open System Settings", #selector(openAccessibility))], canSkip: false)
 
         var login = Step(title: "Start at Login", done: s.loginItem == .on, line: "On. The curtain comes back after a restart.")
         if s.loginItem == .switchedOff {
@@ -162,7 +173,7 @@ final class SetupWindow: NSObject, NSWindowDelegate {
         } else {
             remote.line = "No remote-desktop app is running. Without one you can only use this Mac at the desk."
             remote.how = ["Open the app you use to see this Mac from another device.", "Connect from that device and check that you can move the mouse."]
-            remote.note = "Using another app? Choose it here. The app needs its own Screen Recording and Accessibility permissions."
+            remote.note = "Using another app? Choose it here. The app needs its own Screen Recording and \(accessName) permissions."
             remote.buttons = [("Choose App…", #selector(chooseRemote))]
         }
 

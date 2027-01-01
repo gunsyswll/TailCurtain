@@ -33,7 +33,7 @@ import Darwin
 import LocalAuthentication
 import LocalAuthenticationEmbeddedUI
 
-let appVersion = "1.1.6"   // the build scripts read it from here
+let appVersion = "1.1.7"   // the build scripts read it from here
 let env = ProcessInfo.processInfo.environment
 let home = NSHomeDirectory() as NSString
 let stateFile = home.appendingPathComponent(".cache/tailcurtain.state")
@@ -1212,7 +1212,7 @@ final class Curtain {
 
     var detail: String {
         switch mode {
-        case .off: return "Needs Accessibility permission"
+        case .off: return "Needs a permission in System Settings"
         case .on: return secureSince == nil ? "Screen black · desk input blocked" : "Screen black · \(secureInputHolder()) has a password field open"
         case .cover: return "Desk is being asked to unlock"
         case .paused:
@@ -1416,7 +1416,7 @@ final class MenuBar: NSObject, NSMenuDelegate {
         }
         let (key, tip): (String, String) = {
             switch curtain.mode {
-            case .off: return ("off", "TailCurtain: needs Accessibility")
+            case .off: return ("off", "TailCurtain: needs a permission")
             case .on: return ("on", "TailCurtain: on")
             case .cover: return ("cover", "TailCurtain: desk asked for Touch ID")
             case .paused: return ("paused", "TailCurtain: paused")

@@ -4,7 +4,7 @@
 
 **Lock the desk, not the Mac. A black screen for the room, a normal screen for you.**
 
-TailCurtain is a menu bar app for a Mac that has to stay logged in: an AI agent or a script clicks around on it all day, or you work on it from somewhere else. It turns the Mac's own screens black and blocks its keyboard and trackpad. The session behind them stays open, so automation keeps clicking and your remote-desktop view looks normal. At the desk, your fingerprint opens it again.
+TailCurtain is a free privacy curtain for the Mac. Some remote-desktop tools have a *curtain mode*, *privacy mode* or *black screen* while you are connected; this menu bar app does it all the time. It is for a Mac that has to stay logged in: an AI agent or a script clicks around on it all day, or you work on it from somewhere else. It turns the Mac's own screens black and blocks its keyboard and trackpad. The session behind them stays open, so automation keeps clicking and your remote-desktop view looks normal. At the desk, your fingerprint opens it again.
 
 **Works with [TailRemote](https://tailremote.com) and [RustDesk](https://rustdesk.com).** Connect from another device and carry on: you see and control the real desktop while the screen at the desk stays black. Both are tested. Other remote-desktop tools should work the same way, but nobody has tried them yet.
 
@@ -14,7 +14,7 @@ TailCurtain is a menu bar app for a Mac that has to stay logged in: an AI agent 
 
 ## Lock Screen or TailCurtain?
 
-Lock Screen closes the screen for everyone, you and your automation included. Background programs carry on, but anything that clicks or types now faces the lock screen. And once you unlock the Mac from another device, the monitor on the desk shows everything you do. TailCurtain closes only the desk.
+Lock Screen closes the screen for everyone, you and your automation included. Background programs carry on, but anything that clicks or types now faces the lock screen. (Codex has a [locked use](https://developers.openai.com/codex/app/computer-use) setting for that, for its own tasks only.) And once you unlock the Mac from another device, the monitor on the desk shows everything you do. TailCurtain closes only the desk.
 
 ![Three cases, each at the desk and in the remote view. Lock Screen: the room sees nothing, but the agent is locked out. Lock Screen, then you connect: you and the agent can work, but the room sees everything. TailCurtain: the room sees nothing, and you and the agent can work](docs/compare.png)
 
@@ -31,7 +31,19 @@ Lock Screen closes the screen for everyone, you and your automation included. Ba
 
 **Use Lock Screen** when you walk away from your laptop, in a café or at work, or when nothing on the Mac needs the screen. It is safer, and TailCurtain does not replace it.
 
-Some remote-desktop tools can blank the desk too, but only while you are connected. Apple's [High Performance screen sharing](https://support.apple.com/guide/remote-desktop/apdf8e09f5a9/mac) does so when you sign in as the user who is logged in. TailCurtain is up all the time, connected or not.
+Some remote-desktop tools can blank the desk too, but only while you are connected: RustDesk has a privacy mode for the Mac, and Apple's [High Performance screen sharing](https://support.apple.com/guide/remote-desktop/apdf8e09f5a9/mac) does it when you sign in as the user who is logged in. TailCurtain is up all the time, connected or not.
+
+## Questions
+
+**How do I black out a Mac's screen while I use it remotely?** Install TailCurtain on that Mac and turn the curtain on. Its own screens go black, and the remote view stays normal. You do not have to switch anything on when you connect.
+
+**Can an AI agent keep clicking while the screen is black?** Yes. The Mac is not locked and its display is not asleep, so apps, windows and screenshots are as usual. Tested with a command-line agent that clicks and types on the real desktop (`agent-desktop`); others have not been tried.
+
+**Why not just turn the display off?** Anyone can wake it with a key or the trackpad. If the Mac then asks for a password, your automation is locked out too; if it does not, the desktop is open to them.
+
+**Does it work on a Mac mini or with external monitors?** It blacks out every screen macOS controls the colours of, not only a built-in one. Without a Touch ID keyboard, use a 6-digit code or the password at the desk. An LCD monitor keeps a faint glow, see [the limits](#what-it-does-not-stop).
+
+**Is it a screen lock?** No. It keeps people nearby from watching and typing. Against someone who wants to break in, use Lock Screen.
 
 ## In the menu bar
 
@@ -87,7 +99,7 @@ You need macOS 13 or later. Tested on macOS 27 with Apple silicon (M5 Max); the 
 2. Open TailCurtain from Applications. The app is not notarized by Apple, so the first time macOS says
    *"TailCurtain" Not Opened*. Click **Done**, then go to System Settings → Privacy & Security, scroll down and click **Open Anyway**. macOS asks this once per download. If you would rather not, build it from source (below). Apple only removes this step for members of its developer program (US$99 a year).
 3. A **Set Up TailCurtain** window opens. It checks each step live and ticks it off:
-   1. **Allow Accessibility** (required): opens the right page in System Settings; switch TailCurtain on.
+   1. **Allow Accessibility** (required): opens the right page in System Settings; switch TailCurtain on. macOS 27.0 to 27.2 calls this *Device Control and Data Access*. From macOS 27.3 it is *System & App Protection Override*, with strong warnings; choose **Override System Protections** there, because the curtain has to block the keyboard for all apps. TailCurtain has not been tried on 27.3 yet.
    2. **Start at Login**: already done; warns if the background item is switched off in System Settings.
    3. **Unlock at the Desk**: warns if the Mac has no fingerprint yet, and offers an authenticator app instead. Without either, ⌃⌥⌘L and the password.
    4. **Check Your Way In**: is your remote-desktop app running, and is a device connected?

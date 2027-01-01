@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.1.7 — 2027-01-01
+
+- Fixed: the setup window told you to look for "Accessibility", which macOS 27 calls "Device Control and Data Access" and macOS 27.3 "System & App Protection Override". It now uses the name your macOS uses, and says which choice is needed on 27.3.
+
 ## 1.1.6 — 2027-01-01
 
 - Fixed: after the first unlock in a new light, 1.1.5 remembered its own guess of 40 % as the right brightness for that light. Now it remembers only what you or macOS chose. What 1.1.5 remembered is not used.
