@@ -33,7 +33,7 @@ import Darwin
 import LocalAuthentication
 import LocalAuthenticationEmbeddedUI
 
-let appVersion = "1.1.9"   // the build scripts read it from here
+let appVersion = "1.1.10"   // the build scripts read it from here
 let env = ProcessInfo.processInfo.environment
 let home = NSHomeDirectory() as NSString
 let stateFile = home.appendingPathComponent(".cache/tailcurtain.state")
@@ -605,7 +605,7 @@ final class Curtain {
     private var aside: Aside? {         // the Mac is locked, and its own lock screen has the desk
         didSet { if (aside == nil) != (oldValue == nil) { switchFilter() } }
     }
-    var lidOpened = Date.distantPast    // somebody is at the desk, even if the next thing is only a fingerprint
+    var lidOpened = Date.distantPast    // or woken with the power button: somebody is at the desk, even if the next thing is only a fingerprint
     private var darkSince: Date?        // a screen has been black without the curtain
     private var rescued = false         // logged once per curtain
     var lightUntil = Date.distantPast   // until then any black screen is a leftover of the curtain
@@ -1628,7 +1628,12 @@ IOServiceAddInterestNotification(powerPort, powerRoot, kIOGeneralInterest, { _, 
     if lidClosed, !closed { curtain.lidOpened = Date() }
     lidClosed = closed
 }, nil, &lidNote)
-IOObjectRelease(powerRoot)
+NSWorkspace.shared.notificationCenter.addObserver(forName: NSWorkspace.didWakeNotification, object: nil, queue: .main) { _ in
+    let why = IORegistryEntryCreateCFProperty(powerRoot, "Wake Reason" as CFString, kCFAllocatorDefault, 0)?.takeRetainedValue() as? String
+    guard isPowerButton(wakeReason: why) else { return }
+    curtain.lidOpened = Date()
+    log("woken with the power button")
+}
 for n in [NSWorkspace.didWakeNotification, NSWorkspace.screensDidWakeNotification, NSWorkspace.sessionDidBecomeActiveNotification] {
     // a display that wakes up starts with its normal colours
     NSWorkspace.shared.notificationCenter.addObserver(forName: n, object: nil, queue: .main) { _ in

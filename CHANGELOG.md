@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.1.10 — 2027-01-01
+
+- After waking the Mac with the Touch ID button, the finger that unlocks it is enough. Before, TailCurtain asked for it a second time.
+
 ## 1.1.9 — 2027-01-01
 
 - Fixed: in a dark room the screen could come back at 40 % instead of the dim brightness macOS had chosen, when TailCurtain had been started in the dark and had not yet remembered a brightness in the light.

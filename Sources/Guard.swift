@@ -70,6 +70,12 @@ func filterAhead() -> pid_t? {
     return nil
 }
 
+/// The Touch ID button is the power button, and it sends no key. After it has woken the Mac, macOS gives
+/// "smc.sysState.Wake(0x70070000) pwrbtn SMC.OutboxNotEmpty" as the reason. Nobody can press it remotely.
+func isPowerButton(wakeReason: String?) -> Bool {
+    (wakeReason ?? "").split(separator: " ").contains("pwrbtn")
+}
+
 /// While a password field has the focus macOS hides keys from every event tap, so the filter cannot drop
 /// them. The keyboard's driver still says how long ago a physical key was pressed; injected keys do not count.
 enum DeskKeyboards {
