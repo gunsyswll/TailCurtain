@@ -74,6 +74,7 @@ TailCurtain was attacked on purpose while it was being built, and the holes that
 - **The glow of an external LCD monitor.** Its picture is black, but its backlight stays on, so in a dark room it shows as dark grey. Only the built-in screen of a MacBook has its backlight turned off.
 - **Screens that ignore colour tables** (some USB display adapters may). The log and a desk alert say so if macOS reports it.
 - **Someone who keeps touching the desk** can keep the cover up, and it takes the focus from GUI automation.
+- **A hand on the trackpad while you unlock remotely.** While the Mac is locked, TailCurtain leaves the lock screen alone, so the desk and the remote viewer both use it. In tests the password then took 10 to 20 seconds instead of one or two, also without TailCurtain. If nothing appears in the password field, click it in the viewer and type again.
 - **After an unlock** the desk works for anyone until it has been idle for 5 minutes. Settings can make that shorter.
 
 ## Install
