@@ -47,7 +47,7 @@ Some remote-desktop tools can blank the desk too, but only while you are connect
 
 <img src="docs/install.png" width="520" alt="The TailCurtain disk image: paw prints lead from the app to the Applications folder">
 
-You need macOS 13 or later. Tested on macOS 27 with Apple silicon (M5 Max); the app is also built for Intel, but nobody has tried that yet.
+You need macOS 13 or later. Tested on macOS 27 with two Apple silicon Macs (M5 Max and a MacBook Air M3); the app is also built for Intel, but nobody has tried that yet.
 
 1. Download **[TailCurtain.dmg](https://github.com/gunsyswll/TailCurtain/releases/latest/download/TailCurtain.dmg)**, open it, and drag TailCurtain to Applications.
 2. Open TailCurtain from Applications. The app is not notarized by Apple, so the first time macOS says

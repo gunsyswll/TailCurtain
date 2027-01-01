@@ -70,35 +70,18 @@ header.top { display: flex; align-items: center; justify-content: space-between;
 .btn.primary { background: var(--ink); color: var(--bg); border-color: var(--ink); }
 .btn:hover { text-decoration: none; filter: brightness(1.08); }
 
-/* the two screens */
-.screens { display: grid; grid-template-columns: 1fr 1fr; gap: 22px; margin: 44px 0 14px; }
-.screen { margin: 0; }
-.screen figcaption { color: var(--dim); font-size: 14px; margin-top: 10px; }
-.screen figcaption b { color: var(--ink); }
-.mac { border-radius: calc(14px * var(--k)); border: 1px solid var(--line); overflow: hidden; background: #000; aspect-ratio: 16 / 10; position: relative; }
-.menubar { height: 22px; display: flex; align-items: center; justify-content: flex-end; gap: 12px; padding: 0 10px; font-size: 11px; color: #cfd3d8; background: rgba(30,34,40,.92); }
-.menubar .icon { width: 15px; height: 15px; }
-.desk .menubar { background: #000; color: #000; }       /* gamma 0: even the menu bar is dark */
-.desk .black { position: absolute; inset: 0; background: #000; display: grid; place-items: center; }
-.desk .black span { color: #1a1d22; font-size: 13px; letter-spacing: .5px; }
-.remote .desktop { position: absolute; inset: 22px 0 0 0; background: linear-gradient(135deg, #1f3a5f, #2c5d7c 55%, #3d7f8f); }
-.win { position: absolute; border-radius: calc(8px * var(--k)); background: #f4f5f7; box-shadow: var(--lift); overflow: hidden; }
-.win .bar { height: 16px; background: #e3e5e9; display: flex; gap: 5px; align-items: center; padding: 0 7px; }
-.win .bar i { width: 7px; height: 7px; border-radius: 50%; background: #c9ccd2; display: block; }
-.win .body { padding: 9px; }
-.win .ln { height: 6px; border-radius: 3px; background: #d6d9de; margin: 6px 0; }
-.win .ln.s { width: 55%; } .win .ln.m { width: 78%; }
-.w1 { left: 7%; top: 13%; width: 52%; height: 58%; }
-.w2 { left: 46%; top: 36%; width: 46%; height: 50%; background: #0f1115; }
-.w2 .bar { background: #1c2027; } .w2 .bar i { background: #3a414c; }
-.w2 .term { font: 9.5px/1.45 var(--mono); color: #8fe0a6; padding: 8px; white-space: pre; }
-.cursor { position: absolute; left: 36%; top: 52%; width: 12px; height: 18px; filter: drop-shadow(0 1px 1px rgba(0,0,0,.4)); }
-
 /* sections */
 section { padding: 56px 0; border-top: 1px solid var(--line); }
 h2 { font-size: clamp(24px, 3.4vw, 32px); margin: 0 0 10px; letter-spacing: -.4px; }
 .sub { color: var(--dim); margin: 0 0 30px; max-width: 720px; }
 .grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
+.shot { margin: 0; }
+.hero .shot { margin-top: 44px; }
+.shot img, .pair img { display: block; width: 100%; height: auto; border-radius: calc(14px * var(--k)); }
+.shot figcaption, .pair figcaption { color: var(--dim); font-size: 14.5px; margin-top: 12px; }
+.pair { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; margin-top: 30px; }
+.pair figure { margin: 0; }
+.pair figcaption { text-align: center; margin-top: 0; }
 .card { background: var(--card); border: 1px solid var(--line); border-radius: calc(14px * var(--k)); padding: 20px; }
 .card h3 { margin: 0 0 8px; font-size: 17px; }
 .card p { margin: 0; color: var(--dim); font-size: 15.5px; }
@@ -171,7 +154,7 @@ footer { border-top: 1px solid var(--line); padding: 30px 0 50px; color: var(--f
   .screens, .grid3, .menu-demo { grid-template-columns: 1fr; }
   .top nav { display: none; }
   .hero { padding-top: 24px; }
-  .grid2 { grid-template-columns: 1fr; }
+  .grid2, .pair { grid-template-columns: 1fr; }
   .cmp, .cmp tbody, .cmp tr, .cmp td { display: block; width: 100%; }
   .cmp tr:first-child { display: none; }
   .cmp tr { padding: 14px 0; border-bottom: 1px solid var(--line); }
@@ -197,7 +180,7 @@ footer { border-top: 1px solid var(--line); padding: 30px 0 50px; color: var(--f
       <img src="icon.png" width="30" height="30" alt="">
       TailCurtain
     </div>
-    <nav><a href="#use">How to use it</a><a href="#compare">Lock Screen?</a><a href="#how">How it works</a><a href="#options">Options</a><a href="#install">Install</a><a href="#measured">Measured</a><a href="https://github.com/gunsyswll/TailCurtain">GitHub</a></nav>
+    <nav><a href="#use">How to use it</a><a href="#compare">Lock Screen?</a><a href="#install">Install</a><a href="#questions">Questions</a><a href="#how">How it works</a><a href="https://github.com/gunsyswll/TailCurtain">GitHub</a></nav>
   </header>
 
   <div class="hero">
@@ -210,34 +193,10 @@ footer { border-top: 1px solid var(--line); padding: 30px 0 50px; color: var(--f
       <a class="btn" href="https://github.com/gunsyswll/TailCurtain">View on GitHub</a>
     </div>
 
-    <div class="screens">
-      <figure class="screen desk">
-        <div class="mac" role="img" aria-label="The Mac's own display: completely black">
-          <div class="menubar"></div>
-          <div class="black"></div>
-        </div>
-        <figcaption><b>At the desk.</b> Black, and nothing you type reaches an app.</figcaption>
-      </figure>
-      <figure class="screen remote">
-        <div class="mac" role="img" aria-label="The same Mac seen through a remote-desktop app: a normal desktop">
-          <div class="menubar">
-            <svg class="icon" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 18 18" fill="currentColor"><path opacity="0.32" d="M1.10 16.60C0.93 16.60 0.80 16.47 0.80 16.30L0.80 3.20C0.80 3.03 0.93 2.90 1.10 2.90L2.27 2.90C2.44 2.90 2.57 3.03 2.57 3.20L2.57 16.30C2.57 16.47 2.44 16.60 2.27 16.60ZM1.10 16.60"/><path opacity="0.32" d="M3.27 16.60C3.10 16.60 2.97 16.47 2.97 16.30L2.97 3.20C2.97 3.03 3.10 2.90 3.27 2.90L4.44 2.90C4.61 2.90 4.74 3.03 4.74 3.20L4.74 16.30C4.74 16.47 4.61 16.60 4.44 16.60ZM3.27 16.60"/><path opacity="0.32" d="M5.44 16.60C5.27 16.60 5.14 16.47 5.14 16.30L5.14 3.20C5.14 3.03 5.27 2.90 5.44 2.90L6.61 2.90C6.78 2.90 6.91 3.03 6.91 3.20L6.91 16.30C6.91 16.47 6.78 16.60 6.61 16.60ZM5.44 16.60"/><path opacity="0.32" d="M7.61 16.60C7.44 16.60 7.31 16.47 7.31 16.30L7.31 3.20C7.31 3.03 7.44 2.90 7.61 2.90L8.78 2.90C8.95 2.90 9.08 3.03 9.08 3.20L9.08 16.30C9.08 16.47 8.95 16.60 8.78 16.60ZM7.61 16.60"/><path opacity="0.32" d="M9.78 16.60C9.61 16.60 9.48 16.47 9.48 16.30L9.48 3.20C9.48 3.03 9.61 2.90 9.78 2.90L10.95 2.90C11.12 2.90 11.25 3.03 11.25 3.20L11.25 16.30C11.25 16.47 11.12 16.60 10.95 16.60ZM9.78 16.60"/><path opacity="0.32" d="M11.95 16.60C11.78 16.60 11.65 16.47 11.65 16.30L11.65 3.20C11.65 3.03 11.78 2.90 11.95 2.90L13.12 2.90C13.29 2.90 13.42 3.03 13.42 3.20L13.42 16.30C13.42 16.47 13.29 16.60 13.12 16.60ZM11.95 16.60"/><path opacity="0.32" d="M14.12 16.60C13.95 16.60 13.82 16.47 13.82 16.30L13.82 3.20C13.82 3.03 13.95 2.90 14.12 2.90L15.29 2.90C15.46 2.90 15.59 3.03 15.59 3.20L15.59 16.30C15.59 16.47 15.46 16.60 15.29 16.60ZM14.12 16.60"/><path d="M6.74 12.83C7.72 13.51 7.82 14.74 6.98 15.58C6.13 16.42 4.65 16.55 3.66 15.87C2.68 15.19 2.58 13.96 3.42 13.12C4.27 12.28 5.75 12.15 6.74 12.83"/><path d="M2.96 14.04L2.94 11.44L4.70 12.69ZM5.40 12.63L6.92 11.09L7.35 13.66ZM5.40 12.63"/><path d="M5.80 16.60L6.80 14.90C7.50 13.90 8.60 13.15 10.10 13.15C11.60 13.15 12.40 13.70 12.40 15.00C12.40 16.00 11.80 16.60 10.90 16.60ZM5.80 16.60"/><path d="M3.85 16.60C3.55 16.60 3.30 16.35 3.30 16.05L3.30 16.05C3.30 15.75 3.55 15.50 3.85 15.50L7.75 15.50C8.05 15.50 8.30 15.75 8.30 16.05L8.30 16.05C8.30 16.35 8.05 16.60 7.75 16.60ZM3.85 16.60"/><path d="M1.10 2.40C0.82 2.40 0.60 2.18 0.60 1.90L0.60 1.40C0.60 1.12 0.82 0.90 1.10 0.90L16.90 0.90C17.18 0.90 17.40 1.12 17.40 1.40L17.40 1.90C17.40 2.18 17.18 2.40 16.90 2.40ZM1.10 2.40"/><path d="M16.84 11.20C16.72 11.20 16.62 11.10 16.62 10.98L16.62 2.42C16.62 2.30 16.72 2.20 16.84 2.20L16.85 2.20C16.97 2.20 17.07 2.30 17.07 2.42L17.07 10.98C17.07 11.10 16.97 11.20 16.85 11.20ZM16.84 11.20"/><path d="M16.75 13.40C16.47 13.40 16.25 13.18 16.25 12.90L16.25 11.50C16.25 11.22 16.47 11.00 16.75 11.00L16.90 11.00C17.18 11.00 17.40 11.22 17.40 11.50L17.40 12.90C17.40 13.18 17.18 13.40 16.90 13.40ZM16.75 13.40"/></svg>
-            <span>Wed 15:12</span>
-          </div>
-          <div class="desktop">
-            <div class="win w1"><div class="bar"><i></i><i></i><i></i></div><div class="body"><div class="ln m"></div><div class="ln"></div><div class="ln s"></div><div class="ln m"></div><div class="ln"></div></div></div>
-            <div class="win w2"><div class="bar"><i></i><i></i><i></i></div><div class="term">$ ./nightly-job.sh
-fetch   ok
-render  ok
-publish ok
-done in 42s</div></div>
-            <svg class="cursor" viewBox="0 0 12 18" aria-hidden="true"><path d="M1 1v13.2l3.1-2.9 2 4.8 2.3-1-2-4.7h4.3z" fill="#000" stroke="#fff" stroke-linejoin="round"/></svg>
-          </div>
-        </div>
-        <figcaption><b>Through TailRemote or RustDesk.</b> The same Mac, at the same moment.</figcaption>
-      </figure>
-    </div>
-    <p style="color:var(--faint);font-size:13px;margin:0">Illustration. The two views were checked side by side on a real Mac: see <a href="#measured">what was measured</a>.</p>
+    <figure class="shot">
+      <picture><source srcset="compare.png" media="(prefers-reduced-motion: reduce)"><img src="demo.gif" width="1280" height="588" alt="Left, a MacBook at the desk; right, the same Mac in a remote view. The curtain turns the desk black while an AI agent keeps clicking in the remote view. Any key or a touch on the trackpad brings up a Touch ID prompt, and a fingerprint gives the desk back"></picture>
+      <figcaption>The desk goes black, the agent keeps working. Whatever someone at the desk presses or touches, all they get is a fingerprint prompt.</figcaption>
+    </figure>
   </div>
 </div>
 
@@ -259,6 +218,7 @@ done in 42s</div></div>
   <div class="wrap">
     <h2>Why not just lock the screen?</h2>
     <p class="sub">Often you should. Locking does not stop background programs, and it is the safer choice. But it closes the screen for you and your automation too, not only for the room.</p>
+    <figure class="shot" style="margin-bottom:30px"><img src="compare.png" width="2560" height="1488" alt="Three cases, each at the desk and in the remote view. Lock Screen: the room sees nothing, but the agent is locked out. Lock Screen, then you connect: you and the agent can work, but the room sees everything. TailCurtain: the room sees nothing, and you and the agent can work"></figure>
     <table class="cmp">
       <tr><th></th><th>Lock Screen</th><th>TailCurtain</th></tr>
       <tr><td>Background programs, downloads, servers</td><td data-l="Lock Screen">Keep running, as long as the Mac does not sleep</td><td data-l="TailCurtain">Keep running: the Mac does not go to sleep by itself</td></tr>
@@ -278,6 +238,29 @@ done in 42s</div></div>
   </div>
 </section>
 
+<section id="install">
+  <div class="wrap">
+    <h2>Install</h2>
+    <p class="sub">macOS 13 or later. Tested on macOS 27 with two Apple silicon Macs; also built for Intel, not tried there yet.</p>
+    <ol class="steps">
+      <li><b>Download <a href="https://github.com/gunsyswll/TailCurtain/releases/latest/download/TailCurtain.dmg">TailCurtain.dmg</a></b>, open it, and drag TailCurtain to Applications.</li>
+      <li><b>Open it from Applications.</b> The app is not notarized by Apple, so the first time macOS says <i>“TailCurtain” Not Opened</i>. Click Done, then go to System Settings → Privacy &amp; Security, scroll down and click <b>Open Anyway</b>. Apple only removes this step for members of its developer program (US$99 a year).</li>
+      <li><b>Follow the setup window.</b> It takes you to the one permission it needs (Accessibility; macOS 27 calls it Device Control and Data Access, macOS 27.3 System &amp; App Protection Override) and ticks off each step as it detects it: the permission, start at login, Touch ID, your remote-desktop app, and a 15-second try. Apart from that try, the screen stays on until you press <b>Turn On the Curtain</b>.</li>
+      <li><b>Check from your remote-desktop app.</b> You should see the normal desktop while the Mac's own display is dark.</li>
+    </ol>
+    <div class="pair">
+      <figure><img src="setup.png" width="1252" height="1404" alt="Set Up TailCurtain: five steps, four ticked off, the last one is a 15-second trial"><figcaption>The setup window ticks off each step.</figcaption></figure>
+      <figure><img src="settings.png" width="1252" height="1404" alt="General settings: Touch ID, authenticator, prompt timeout, shortcuts, cover message, menu bar, Check Setup"><figcaption>Settings, if you want to change something.</figcaption></figure>
+    </div>
+    <h3 style="margin:34px 0 10px">Or build it yourself</h3>
+    <p class="sub" style="margin-bottom:16px">No warning from macOS this way. Needs the Xcode command line tools (<code style="white-space:nowrap">xcode-select --install</code>).</p>
+    <div class="code" id="cmd"><button class="copy" type="button" data-copy="cmd">Copy</button>git clone https://github.com/gunsyswll/TailCurtain.git
+cd TailCurtain
+./install.sh</div>
+    <p style="color:var(--dim)">To remove it, quit TailCurtain from its menu and drag it to the Trash. Details are in the <a href="https://github.com/gunsyswll/TailCurtain#install">README</a>.</p>
+  </div>
+</section>
+
 <section id="questions">
   <div class="wrap">
     <h2>Questions</h2>
@@ -286,28 +269,6 @@ done in 42s</div></div>
       <div class="card"><h3>Can an AI agent keep clicking while the screen is black?</h3><p>Yes. The Mac is not locked and its display is not asleep, so apps, windows and screenshots are as usual.</p></div>
       <div class="card"><h3>Why not just turn the display off?</h3><p>Anyone can wake it with a key or the trackpad. If the Mac then asks for a password, your automation is locked out too. If it does not, the desktop is open to them.</p></div>
       <div class="card"><h3>Does it work on a Mac mini or with external monitors?</h3><p>Yes, it is not limited to a built-in screen. Without a Touch ID keyboard, use a 6&#8209;digit code or your password at the desk. An LCD monitor keeps a faint glow.</p></div>
-    </div>
-  </div>
-</section>
-
-<section id="how">
-  <div class="wrap">
-    <h2>How it works</h2>
-    <p class="sub">If you know Linux: <code>vlock -a</code> for the Mac desktop. A small Swift app, no kernel extension, no virtual display, no second user account. If it quits or crashes, macOS gives the display and the keyboard back by itself. Only the backlight of a MacBook can stay off after a crash, until TailCurtain starts again about 10 seconds later or you turn the brightness up.</p>
-    <div class="scroll">
-    <table class="tbl">
-      <tr><th>Piece</th><th>Mechanism</th></tr>
-      <tr><td>Blackout</td><td><code>CGSetDisplayTransferByTable</code> with an all-zero table, re-applied every second and on display changes (macOS resets gamma on wake). Restored with <code>CGDisplayRestoreColorSyncSettings</code>.</td></tr>
-      <tr><td>Backlight</td><td>The built-in screen's brightness is set to 0 and comes back with the picture, at the value the screen last had in the present light.</td></tr>
-      <tr><td>Input filter</td><td><code>CGEventTap</code> on its own thread, kept ahead of other apps' filters. An event is treated as the desk when its source state is the HID system state <b>and</b> it has no sending process (<code>eventSourceUnixProcessID == 0</code>). Everything else passes.</td></tr>
-      <tr><td>Touch ID</td><td>Any desk key or trackpad touch opens a Touch ID prompt (<code>LAContext</code>, biometrics only) drawn inside a full-screen black window with Apple's embedded <code>LAAuthenticationView</code>, so no system panel pops up. Success pauses the curtain without locking, so automation keeps running.</td></tr>
-      <tr><td>Authenticator code</td><td>Optional: the 6-digit code from Google Authenticator or any TOTP app (RFC 6238), checked on this Mac without a network. Digits are read by the input tap and still dropped, so nothing typed at the desk reaches another app. A code works once; five wrong ones stop codes for 5 minutes, then longer. The key is in the login keychain.</td></tr>
-      <tr><td>Desk combo</td><td><kbd>⌃⌥⌘L</kbd> locks the Mac and pauses the curtain: the password fallback. Honoured from any hardware-state event, so the person at the desk always has a way back.</td></tr>
-      <tr><td>Lock</td><td><code>SACLockScreenImmediate</code> from the system's <code>login.framework</code>.</td></tr>
-      <tr><td>Mac locked</td><td>No window can get in front of the lock screen, so the curtain stands aside while the Mac is locked: unlock as usual. Unlocked at the desk, the desk keeps the screen. Unlocked from a remote viewer, the screen at the desk goes black before the desktop shows.</td></tr>
-      <tr><td>Staying awake</td><td>An IOKit assertion while the curtain is up: the Mac does not turn the screen off, lock or sleep by itself. Closing the lid or choosing Sleep still works.</td></tr>
-      <tr><td>Viewer count</td><td>A <code>libproc</code> socket scan of your remote-desktop app for established connections. Shown in the menu only; the curtain does not depend on it.</td></tr>
-    </table>
     </div>
   </div>
 </section>
@@ -354,22 +315,65 @@ done in 42s</div></div>
   </div>
 </section>
 
-<section id="options">
+<section id="limits">
   <div class="wrap">
-    <h2>Options, borrowed from vlock</h2>
-    <p class="sub">Each one is a switch or an input field in the Settings window (menu → Settings…) and a line in <code>~/.config/tailcurtain/config</code>. Changes apply within a second.</p>
+    <h2>What it is not</h2>
+    <div class="note"><b>A privacy convenience, not a security boundary.</b> It keeps a passer-by from watching or typing. It does not stop malicious software on the Mac (any local process can post input), and it does nothing against theft. Use FileVault and a strong login password for that.</div>
+  </div>
+</section>
+
+<section id="recovery">
+  <div class="wrap">
+    <h2>If something goes wrong</h2>
+    <p class="sub">A crash does not lock you out: TailCurtain has to run for the screen to be black.</p>
+    <ol class="steps">
+      <li><b>Crash or quit:</b> macOS gives the display and input back by itself. Verified with <code>kill -9</code>. If a MacBook's own screen stays dark, press the brightness-up key.</li>
+      <li><b>From another machine:</b> <code>ssh</code> in and run <code>launchctl bootout gui/$(id -u)/local.tailcurtain</code>, or <code>./uninstall.sh</code>.</li>
+      <li><b>From your remote-desktop view:</b> menu bar icon → Pause, or Quit TailCurtain.</li>
+      <li><b>At the desk without Touch ID or a code:</b> <kbd>⌃⌥⌘L</kbd> locks the Mac; unlock with your password. Already locked? The curtain stands aside by itself: unlock as usual.</li>
+      <li><b>Without its permission in System Settings:</b> it never blacks out the screen without a working input filter.</li>
+    </ol>
+  </div>
+</section>
+
+<section id="how">
+  <div class="wrap">
+    <h2>How it works</h2>
+    <p class="sub">If you know Linux: <code>vlock -a</code> for the Mac desktop. A small Swift app, no kernel extension, no virtual display, no second user account. If it quits or crashes, macOS gives the display and the keyboard back by itself. Only the backlight of a MacBook can stay off after a crash, until TailCurtain starts again about 10 seconds later or you turn the brightness up.</p>
     <div class="scroll">
     <table class="tbl">
-      <tr><th>Option</th><th>What it does</th><th>vlock</th></tr>
-      <tr><td>Block system shortcuts</td><td>Catches input at the HID level, before WindowServer acts on system shortcuts. Without it, a screenshot shortcut (⇧⌘3/4/5) at the desk would save the real desktop, because screenshots read the framebuffer, not the black display.</td><td><code>-s</code></td></tr>
-      <tr><td>Touch ID at the desk</td><td>A key or trackpad touch opens the Touch ID prompt. Off: the desk only gets the cover message.</td><td>prompt</td></tr>
-      <tr><td>Authenticator</td><td>Scan a QR code once, then a 6-digit code unlocks at the desk as well as Touch ID.</td><td>second auth method</td></tr>
-      <tr><td>Desk alerts</td><td>Runs your <code>notify_command</code> (ntfy, Slack, Discord, a mail script…) when someone touches the desk, unlocks it, fails to, uses ⌃⌥⌘L or types while a password field is open, and when a screen does not go black. At most one of each kind every 5 minutes. <a href="https://github.com/gunsyswll/TailCurtain#desk-alerts">Example script</a>.</td><td>auth log</td></tr>
-      <tr><td>Message on cover</td><td>Shows your <code>cover_message</code> (for example "Server running. Please do not touch.") when the desk is touched.</td><td><code>VLOCK_MESSAGE</code></td></tr>
-      <tr><td>Updates</td><td>Looks for a new version once a day. Installs it from the menu, or by itself while the curtain is open if you allow that.</td><td></td></tr>
-      <tr><td>Remote app</td><td>Whose viewers the menu counts: <code>remote_bundle</code> and <code>remote_port</code>, TailRemote unless you change it. Activity in the menu shows them, next to blocked events, failed unlocks and the log.</td><td></td></tr>
-      <tr><td>Log input sources</td><td><code>learn</code> writes each new kind of input and its sender to the log. Use it once on a new Mac to check the filter.</td><td></td></tr>
-      <tr><td>Timeouts</td><td><code>prompt_timeout</code> for the Touch ID prompt, <code>pause_idle</code> before a desk pause ends.</td><td><code>VLOCK_PROMPT_TIMEOUT</code></td></tr>
+      <tr><th>Piece</th><th>Mechanism</th></tr>
+      <tr><td>Blackout</td><td><code>CGSetDisplayTransferByTable</code> with an all-zero table, re-applied every second and on display changes (macOS resets gamma on wake). Restored with <code>CGDisplayRestoreColorSyncSettings</code>.</td></tr>
+      <tr><td>Backlight</td><td>The built-in screen's brightness is set to 0 and comes back with the picture, at the value the screen last had in the present light.</td></tr>
+      <tr><td>Input filter</td><td><code>CGEventTap</code> on its own thread, kept ahead of other apps' filters. An event is treated as the desk when its source state is the HID system state <b>and</b> it has no sending process (<code>eventSourceUnixProcessID == 0</code>). Everything else passes.</td></tr>
+      <tr><td>Touch ID</td><td>Any desk key or trackpad touch opens a Touch ID prompt (<code>LAContext</code>, biometrics only) drawn inside a full-screen black window with Apple's embedded <code>LAAuthenticationView</code>, so no system panel pops up. Success pauses the curtain without locking, so automation keeps running.</td></tr>
+      <tr><td>Authenticator code</td><td>Optional: the 6-digit code from Google Authenticator or any TOTP app (RFC 6238), checked on this Mac without a network. Digits are read by the input tap and still dropped, so nothing typed at the desk reaches another app. A code works once; five wrong ones stop codes for 5 minutes, then longer. The key is in the login keychain.</td></tr>
+      <tr><td>Desk combo</td><td><kbd>⌃⌥⌘L</kbd> locks the Mac and pauses the curtain: the password fallback. Honoured from any hardware-state event, so the person at the desk always has a way back.</td></tr>
+      <tr><td>Lock</td><td><code>SACLockScreenImmediate</code> from the system's <code>login.framework</code>.</td></tr>
+      <tr><td>Mac locked</td><td>No window can get in front of the lock screen, so the curtain stands aside while the Mac is locked: unlock as usual. Unlocked at the desk, the desk keeps the screen. Unlocked from a remote viewer, the screen at the desk goes black before the desktop shows.</td></tr>
+      <tr><td>Staying awake</td><td>An IOKit assertion while the curtain is up: the Mac does not turn the screen off, lock or sleep by itself. Closing the lid or choosing Sleep still works.</td></tr>
+      <tr><td>Viewer count</td><td>A <code>libproc</code> socket scan of your remote-desktop app for established connections. Shown in the menu only; the curtain does not depend on it.</td></tr>
+    </table>
+    </div>
+  </div>
+</section>
+
+<section id="options">
+  <div class="wrap">
+    <h2>Options</h2>
+    <p class="sub">Each one is a switch or an input field in the Settings window (menu → Settings…) and a line in <code>~/.config/tailcurtain/config</code>. Changes apply within a second. Several are borrowed from <code>vlock</code>, the lock for the Linux console.</p>
+    <div class="scroll">
+    <table class="tbl">
+      <tr><th>Option</th><th>What it does</th></tr>
+      <tr><td>Block system shortcuts</td><td>Catches input at the HID level, before WindowServer acts on system shortcuts. Without it, a screenshot shortcut (⇧⌘3/4/5) at the desk would save the real desktop, because screenshots read the framebuffer, not the black display.</td></tr>
+      <tr><td>Touch ID at the desk</td><td>A key or trackpad touch opens the Touch ID prompt. Off: the desk only gets the cover message.</td></tr>
+      <tr><td>Authenticator</td><td>Scan a QR code once, then a 6-digit code unlocks at the desk as well as Touch ID.</td></tr>
+      <tr><td>Desk alerts</td><td>Runs your <code>notify_command</code> (ntfy, Slack, Discord, a mail script…) when someone touches the desk, unlocks it, fails to, uses ⌃⌥⌘L or types while a password field is open, and when a screen does not go black. At most one of each kind every 5 minutes. <a href="https://github.com/gunsyswll/TailCurtain#desk-alerts">Example script</a>.</td></tr>
+      <tr><td>Message on cover</td><td>Shows your <code>cover_message</code> (for example "Server running. Please do not touch.") when the desk is touched.</td></tr>
+      <tr><td>Updates</td><td>Looks for a new version once a day. Installs it from the menu, or by itself while the curtain is open if you allow that.</td></tr>
+      <tr><td>Remote app</td><td>Whose viewers the menu counts: <code>remote_bundle</code> and <code>remote_port</code>, TailRemote unless you change it. Activity in the menu shows them, next to blocked events, failed unlocks and the log.</td></tr>
+      <tr><td>Log input sources</td><td><code>learn</code> writes each new kind of input and its sender to the log. Use it once on a new Mac to check the filter.</td></tr>
+      <tr><td>Timeouts</td><td><code>prompt_timeout</code> for the Touch ID prompt, <code>pause_idle</code> before a desk pause ends.</td></tr>
     </table>
     </div>
     <div class="code" id="cfg" style="margin-top:22px"><button class="copy" type="button" data-copy="cfg">Copy</button><span class="c"># ~/.config/tailcurtain/config</span>
@@ -387,29 +391,10 @@ prompt_timeout = 30</div>
   </div>
 </section>
 
-<section id="install">
-  <div class="wrap">
-    <h2>Install</h2>
-    <p class="sub">macOS 13 or later. Tested on macOS 27 with Apple silicon; also built for Intel, not tried there yet.</p>
-    <ol class="steps">
-      <li><b>Download <a href="https://github.com/gunsyswll/TailCurtain/releases/latest/download/TailCurtain.dmg">TailCurtain.dmg</a></b>, open it, and drag TailCurtain to Applications.</li>
-      <li><b>Open it from Applications.</b> The app is not notarized by Apple, so the first time macOS says <i>“TailCurtain” Not Opened</i>. Click Done, then go to System Settings → Privacy &amp; Security, scroll down and click <b>Open Anyway</b>. Apple only removes this step for members of its developer program (US$99 a year).</li>
-      <li><b>Follow the setup window.</b> It takes you to the one permission it needs (Accessibility; macOS 27 calls it Device Control and Data Access, macOS 27.3 System &amp; App Protection Override) and ticks off each step as it detects it: the permission, start at login, Touch ID, your remote-desktop app, and a 15-second try. Apart from that try, the screen stays on until you press <b>Turn On the Curtain</b>.</li>
-      <li><b>Check from your remote-desktop app.</b> You should see the normal desktop while the Mac's own display is dark.</li>
-    </ol>
-    <h3 style="margin:34px 0 10px">Or build it yourself</h3>
-    <p class="sub" style="margin-bottom:16px">No warning from macOS this way. Needs the Xcode command line tools (<code>xcode-select --install</code>).</p>
-    <div class="code" id="cmd"><button class="copy" type="button" data-copy="cmd">Copy</button>git clone https://github.com/gunsyswll/TailCurtain.git
-cd TailCurtain
-./install.sh</div>
-    <p style="color:var(--dim)">To remove it, quit TailCurtain from its menu and drag it to the Trash. Details are in the <a href="https://github.com/gunsyswll/TailCurtain#install">README</a>.</p>
-  </div>
-</section>
-
 <section id="measured">
   <div class="wrap">
     <h2>What was measured</h2>
-    <p class="sub">On one Mac (Apple M5 Max, macOS 27), 2026-12-30 to 2027-01-01. What this page says about TailCurtain is limited to these; Lock Screen itself was not measured.</p>
+    <p class="sub">On a Mac with Apple M5 Max and macOS 27, 2026-12-30 to 2027-01-01. Sleep, lid, lock screen and fingerprint were also tried on a MacBook Air (M3). Lock Screen itself was not measured.</p>
     <div class="scroll">
     <table class="tbl">
       <tr><th>Check</th><th>Result</th><th></th></tr>
@@ -425,32 +410,11 @@ cd TailCurtain
       <tr><td>System shortcuts at the desk</td><td>⇧⌘3, ⇧⌘5, Force Quit, Spotlight and trackpad swipes pressed under the curtain: nothing happened, no screenshot file.</td><td><span class="pill ok">pass</span></td></tr>
       <tr><td>Real fingerprint</td><td>A real finger on Touch ID at the desk paused the curtain.</td><td><span class="pill ok">pass</span></td></tr>
       <tr><td>Real fingerprint, embedded view</td><td>The same with the embedded Touch ID view instead of the system panel; esc cancels it.</td><td><span class="pill ok">pass</span></td></tr>
-      <tr><td>Real desk input</td><td>Mouse and keys at the desk report the HID state and PID 0: blocked, and they open the Touch ID prompt. Other Macs are not measured yet; check with <code>TC_LEARN=1</code>.</td><td><span class="pill ok">pass</span></td></tr>
+      <tr><td>Real desk input</td><td>Mouse and keys at the desk report the HID state and PID 0: blocked, and they open the Touch ID prompt. The same on a MacBook Air (M3). On another Mac, check with <code>TC_LEARN=1</code>.</td><td><span class="pill ok">pass</span></td></tr>
       <tr><td>Lid and monitor</td><td>Lid closed and opened, an external monitor plugged in and pulled out: a separate program watching every screen never found the desktop visible.</td><td><span class="pill ok">pass</span></td></tr>
       <tr><td>Typing into a password field</td><td>macOS hides these keys from every filter. One character reached the field before the cover was up and took the keyboard.</td><td><span class="pill open">known limit</span></td></tr>
     </table>
     </div>
-  </div>
-</section>
-
-<section id="recovery">
-  <div class="wrap">
-    <h2>If something goes wrong</h2>
-    <p class="sub">vlock warns that a locked console can need a hard reset. TailCurtain is built the other way round: it fails open.</p>
-    <ol class="steps">
-      <li><b>Crash or quit:</b> macOS gives the display and input back by itself. Verified with <code>kill -9</code>. If a MacBook's own screen stays dark, press the brightness-up key.</li>
-      <li><b>From another machine:</b> <code>ssh</code> in and run <code>launchctl bootout gui/$(id -u)/local.tailcurtain</code>, or <code>./uninstall.sh</code>.</li>
-      <li><b>From your remote-desktop view:</b> menu bar icon → Pause, or Quit TailCurtain.</li>
-      <li><b>At the desk without Touch ID or a code:</b> <kbd>⌃⌥⌘L</kbd> locks the Mac; unlock with your password. Already locked? The curtain stands aside by itself: unlock as usual.</li>
-      <li><b>Without its permission in System Settings:</b> it never blacks out the screen without a working input filter.</li>
-    </ol>
-  </div>
-</section>
-
-<section id="limits">
-  <div class="wrap">
-    <h2>What it is not</h2>
-    <div class="note"><b>A privacy convenience, not a security boundary.</b> It keeps a passer-by from watching or typing. It does not stop malicious software on the Mac (any local process can post input), and it does nothing against theft. Use FileVault and a strong login password for that.</div>
   </div>
 </section>
 

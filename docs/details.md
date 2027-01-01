@@ -54,7 +54,7 @@ Every option is a line in `~/.config/tailcurtain/config`, and all but those mark
 
 ## What was measured
 
-All on one Mac (M5 Max, macOS 27), 2026-12-30 to 2027-01-01:
+On a Mac with M5 Max and macOS 27, 2026-12-30 to 2027-01-01. Sleep, lid, lock screen and fingerprint were also tried on a MacBook Air (M3).
 
 - Remote view during the blackout: normal (watched live through TailRemote for 20 s; used through RustDesk as well).
 - The same with the backlight off, through TailRemote: normal. The Touch ID prompt is what a viewer sees as a black screen.
@@ -77,4 +77,4 @@ All on one Mac (M5 Max, macOS 27), 2026-12-30 to 2027-01-01:
 - Updater, with a test copy and a local server: refused a forged `update.json`, a damaged download, a changed app, a wrong version number, a program that does not start and a version for a newer macOS; held back a differently signed one until somebody agrees; kept the old app when its folder could not be written. A good update kept the running pause. An update that crashed after each start was undone at the fourth one. On a real Mac with the permission granted: two builds signed with the release certificate traded places twice, the way the updater does it, and the Accessibility permission was there at once both times.
 - Installing from the disk image: opened from Applications, the app adds its login item and moves over to it; a killed app comes back; one quit from the menu stays quit until it is opened again.
 
-**Not measured:** Lock Screen. The comparison in the README describes how macOS works. Also open: that desk input reports process ID 0 on other Macs (run with `TC_LEARN=1`, press some keys at the desk and check the log), and Intel Macs.
+**Not measured:** Lock Screen. The comparison in the README describes how macOS works. Also open: that desk input reports process ID 0 on Macs other than these two (run with `TC_LEARN=1`, press some keys at the desk and check the log), and Intel Macs.
