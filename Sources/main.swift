@@ -33,7 +33,7 @@ import Darwin
 import LocalAuthentication
 import LocalAuthenticationEmbeddedUI
 
-let appVersion = "1.1.4"   // the build scripts read it from here
+let appVersion = "1.1.5"   // the build scripts read it from here
 let env = ProcessInfo.processInfo.environment
 let home = NSHomeDirectory() as NSString
 let stateFile = home.appendingPathComponent(".cache/tailcurtain.state")
@@ -602,7 +602,9 @@ final class Curtain {
     let cover = Cover()
     private let awake = Awake()
     var held = false                    // new install, setup not finished: never black out
-    private var aside: Aside?           // the Mac is locked, and its own lock screen has the desk
+    private var aside: Aside? {         // the Mac is locked, and its own lock screen has the desk
+        didSet { if (aside == nil) != (oldValue == nil) { switchFilter() } }
+    }
     var lidOpened = Date.distantPast    // somebody is at the desk, even if the next thing is only a fingerprint
     private var darkSince: Date?        // a screen has been black without the curtain
     private var rescued = false         // logged once per curtain
@@ -692,7 +694,7 @@ final class Curtain {
         guard let t else { return false }
         syncGate()
         CFRunLoopAddSource(filterLoop, CFMachPortCreateRunLoopSource(kCFAllocatorDefault, t, 0), .commonModes)
-        CGEvent.tapEnable(tap: t, enable: true)
+        CGEvent.tapEnable(tap: t, enable: !gate.with { $0.away })
         let old = tap
         tap = t
         if let old { CGEvent.tapEnable(tap: old, enable: false); CFMachPortInvalidate(old) }   // never a moment without a filter
@@ -710,6 +712,32 @@ final class Curtain {
             } else { log("trackpad gestures cannot be blocked on this Mac") }
         }
         return true
+    }
+
+    /// While the Mac is locked the filter is off, so that nothing of ours handles what goes to the lock screen: with
+    /// it on, a password typed from a remote viewer was seen not to get through while a hand moved on the trackpad.
+    /// Whether someone is at the desk is then only listened to (pointer only; `DeskKeyboards` knows about keys).
+    private func switchFilter() {
+        guard let tap else {   // the next filter must come up switched on
+            gate.with { $0.away = false; if let l = $0.listener { CGEvent.tapEnable(tap: l, enable: false) } }
+            return
+        }
+        if aside != nil, gate.with({ $0.listener }) == nil {
+            let types: [CGEventType] = [.mouseMoved, .leftMouseDown, .rightMouseDown, .otherMouseDown, .leftMouseDragged, .scrollWheel]
+            let mask = types.reduce(CGEventMask(0)) { $0 | (CGEventMask(1) << $1.rawValue) }
+            guard let l = CGEvent.tapCreate(tap: .cghidEventTap, place: .headInsertEventTap, options: .listenOnly, eventsOfInterest: mask,
+                                            callback: listenCallback, userInfo: Unmanaged.passUnretained(self).toOpaque()) else {
+                log("desk input cannot be listened to: the filter stays on while the Mac is locked")
+                return
+            }
+            CFRunLoopAddSource(filterLoop, CFMachPortCreateRunLoopSource(kCFAllocatorDefault, l, 0), .commonModes)
+            gate.with { $0.listener = l }
+        }
+        guard let l = gate.with({ $0.listener }) else { return }
+        let away = aside != nil
+        gate.with { $0.away = away }
+        CGEvent.tapEnable(tap: tap, enable: !away)
+        CGEvent.tapEnable(tap: l, enable: away)
     }
 
     private func syncGate() {
@@ -1153,7 +1181,7 @@ final class Curtain {
                 return
             }
         }
-        if let t = tap, !CGEvent.tapIsEnabled(tap: t) { CGEvent.tapEnable(tap: t, enable: true); log("tap re-enabled") }
+        if let t = tap, !gate.with({ $0.away }), !CGEvent.tapIsEnabled(tap: t) { CGEvent.tapEnable(tap: t, enable: true); log("tap re-enabled") }
         if held && config.setupDone { finishSetup(); return }   // switched on in the config file
         if aside == nil, paused {   // not while the Mac is locked
             let why = pausedByDesk && Date().timeIntervalSince(lastDeskInput) >= config.pauseIdle ? "\(Int(config.pauseIdle)) s desk idle"
@@ -1164,7 +1192,7 @@ final class Curtain {
             log("\(NSRunningApplication(processIdentifier: p)?.localizedName ?? "pid \(p)") had its input filter in front: moved ours back to the front")
         }
         if prompting { checkDisplays() }
-        if !curtained { backlight.on() }   // left off by a crash, or the lid was closed when it should have come on
+        if !curtained { backlight.on(); backlight.notice() }   // left off by a crash, or the lid was closed when it should have come on
         if curtained {
             blackOut()
             backlight.hold()
@@ -1199,12 +1227,29 @@ final class Curtain {
 let comboMask: CGEventFlags = [.maskControl, .maskAlternate, .maskCommand]
 let keycodeL: Int64 = 37, keycodeEsc: Int64 = 53
 
+/// While the Mac is locked: is anyone at the desk? Changes nothing.
+let listenCallback: CGEventTapCallBack = { _, type, event, refcon in   // on the filter thread
+    let pass = Unmanaged.passUnretained(event)
+    guard let refcon else { return pass }
+    let c = Unmanaged<Curtain>.fromOpaque(refcon).takeUnretainedValue()
+    if type == .tapDisabledByTimeout || type == .tapDisabledByUserInput {
+        c.gate.with { s in if s.away, let l = s.listener { CGEvent.tapEnable(tap: l, enable: true) } }
+        return pass
+    }
+    let pid = event.getIntegerValueField(.eventSourceUnixProcessID)
+    if (event.getIntegerValueField(.eventSourceStateID) == 1 && pid == 0) || (pid != 0 && c.gate.isHelper(pid)) {
+        c.gate.with { $0.lastDeskInput = Date() }
+    }
+    return pass
+}
+
 let tapCallback: CGEventTapCallBack = { _, type, event, refcon in   // on the filter thread
     let pass = Unmanaged.passUnretained(event)
     guard let refcon else { return pass }
     let c = Unmanaged<Curtain>.fromOpaque(refcon).takeUnretainedValue()
     if type == .tapDisabledByTimeout || type == .tapDisabledByUserInput {
         c.gate.with { s in
+            if s.away { return }   // switched off on purpose
             if let t = s.tap { CGEvent.tapEnable(tap: t, enable: true) }
             if let t = s.gestures, !s.paused { CGEvent.tapEnable(tap: t, enable: true) }
         }

@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.1.5 — 2027-01-01
+
+- Changed: the input filter is off while the Mac is locked, and TailCurtain only listens whether someone is at the desk. With the filter on, a password typed from a remote viewer was seen not to get through while a hand moved on the trackpad of the Mac.
+- Fixed: with "Automatically adjust brightness" on, the screen could be very dim after an unlock, and get dimmer over time. TailCurtain put back the brightness from before the curtain, even if the room had been dark then, and macOS learned from it. Now the screen gets the brightness it last had in the light there is now.
+
 ## 1.1.4 — 2027-01-01
 
 - Changed: while the Mac is locked, the curtain stands aside by itself. The lock screen already hides the desktop, so the screen shows it in normal colours and takes the password at once. Until now it was black until someone touched the desk.

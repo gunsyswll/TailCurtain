@@ -8,13 +8,20 @@ import Cocoa
 final class Backlight {
     private typealias Get = @convention(c) (CGDirectDisplayID, UnsafeMutablePointer<Float>) -> Int32
     private typealias Set = @convention(c) (CGDirectDisplayID, Float) -> Int32
+    private typealias GetAuto = @convention(c) (CGDirectDisplayID, UnsafeMutablePointer<Bool>) -> Int32
     private var get: Get?, set: Set?
+    private var getAuto: GetAuto?
     private let file: String
     private var saved: Float?       // the brightness to go back to
     private var isOff = false
+    private var cameOn = Date.distantPast
+    private var memory: LightMemory
+    private var last: (step: Int, value: Float)?
+    private lazy var sensors = Self.findSensors()
 
     init(file: String) {
         self.file = file
+        memory = LightMemory((try? String(contentsOfFile: file + ".light", encoding: .utf8)) ?? "")
         saved = (try? String(contentsOfFile: file, encoding: .utf8)).flatMap { Float($0) }.flatMap { $0 > 0 && $0 <= 1 ? $0 : nil }
         guard let h = dlopen("/System/Library/PrivateFrameworks/DisplayServices.framework/DisplayServices", RTLD_NOW),
               let g = dlsym(h, "DisplayServicesGetBrightness"), let s = dlsym(h, "DisplayServicesSetBrightness") else {
@@ -23,6 +30,7 @@ final class Backlight {
         }
         get = unsafeBitCast(g, to: Get.self)
         set = unsafeBitCast(s, to: Set.self)
+        getAuto = dlsym(h, "DisplayServicesAmbientLightCompensationEnabled").map { unsafeBitCast($0, to: GetAuto.self) }
         _ = brightness()            // the first call takes up to 50 ms, later ones 0.05 ms
     }
 
@@ -52,12 +60,88 @@ final class Backlight {
     /// With the lid closed there is nothing to set: the value is kept, and `tick` tries again.
     func on() {
         isOff = false
+        guard let old = saved, let id = screen else { return }
+        let auto = isAutomatic(id), lux = auto ? light() : nil
         // at least 5 %: at the lock screen something other than this app was seen to lift 0 to 1 %, and that must not
         // be what comes back
-        guard let b = saved.map({ max($0, 0.05) }), let id = screen, set?(id, b) == 0 else { return }
+        let b = auto ? memory.brightness(in: lux, before: old) : max(old, 0.05)
+        guard set?(id, b) == 0 else { return }
         saved = nil
+        cameOn = Date()
         try? FileManager.default.removeItem(atPath: file)
-        log("backlight on (brightness \(b))")
+        log("backlight on (brightness \(b)\(auto ? ", automatic, light \(lux.map { "\(Int($0)) lux" } ?? "unknown")" : ""))")
+        guard auto else { return }
+        // the sensor may still have had the light of a moment ago
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { [weak self] in
+            guard let self, !self.isOff, let now = self.brightness(), abs(now.value - b) < 0.02 else { return }
+            let better = self.memory.brightness(in: self.light(), before: old)
+            if abs(better - b) > 0.05, self.set?(now.id, better) == 0 { log("backlight \(better): the light is different now") }
+        }
+    }
+
+    /// Once a second while the curtain is not up: which brightness goes with this light?
+    func notice() {
+        guard !isOff, saved == nil, Date().timeIntervalSince(cameOn) > 3, let now = brightness(), now.value >= 0.05,
+              isAutomatic(now.id), let lux = light() else { last = nil; return }
+        let this = (step: LightMemory.step(lux), value: now.value)
+        defer { last = this }
+        // not while macOS is still moving towards it
+        guard let last, last.step == this.step, abs(last.value - this.value) < 0.005, memory.note(this.step, this.value) else { return }
+        try? memory.text.write(toFile: file + ".light", atomically: true, encoding: .utf8)
+    }
+
+    private func isAutomatic(_ id: CGDirectDisplayID) -> Bool {
+        var auto = false
+        guard let getAuto, getAuto(id, &auto) == 0 else { return false }
+        return auto
+    }
+
+    private func light() -> Double? {
+        sensors.compactMap { (IORegistryEntryCreateCFProperty($0, "CurrentLux" as CFString, kCFAllocatorDefault, 0)?.takeRetainedValue() as? NSNumber)?.doubleValue }.max()
+    }
+
+    private static func findSensors() -> [io_service_t] {
+        var it: io_iterator_t = 0, found: [io_service_t] = []
+        guard IOServiceGetMatchingServices(kIOMainPortDefault, IOServiceMatching("IOHIDEventService"), &it) == KERN_SUCCESS else { return [] }
+        defer { IOObjectRelease(it) }
+        while case let s = IOIteratorNext(it), s != 0 {
+            if IORegistryEntryCreateCFProperty(s, "CurrentLux" as CFString, kCFAllocatorDefault, 0)?.takeRetainedValue() != nil { found.append(s) } else { IOObjectRelease(s) }
+        }
+        return found
+    }
+}
+
+/// With "Automatically adjust brightness" on, macOS takes any brightness an app sets for the user's own choice in
+/// this light, and learns from it. Going back to the brightness from before the curtain, perhaps from a dark room,
+/// made the screen dim, and dimmer from then on. So it goes back to what the screen last had in the light there is
+/// now: that teaches macOS nothing new.
+struct LightMemory {
+    private(set) var seen: [Int: Float] = [:]       // half octaves of lux
+
+    init(_ text: String = "") {
+        for l in text.split(separator: "\n") {
+            let p = l.split(separator: " ")
+            if p.count == 2, let k = Int(p[0]), let v = Float(p[1]), v >= 0.05, v <= 1 { seen[k] = v }
+        }
+    }
+    var text: String { seen.sorted { $0.key < $1.key }.map { "\($0.key) \($0.value)\n" }.joined() }
+
+    static func step(_ lux: Double) -> Int { Int((log2(max(lux, 0) + 1) * 2).rounded()) }
+
+    /// True if that is news.
+    mutating func note(_ step: Int, _ value: Float) -> Bool {
+        if let v = seen[step], abs(v - value) < 0.02 { return false }
+        seen[step] = value
+        return true
+    }
+
+    func brightness(in lux: Double?, before old: Float) -> Float {
+        let guess = max(old, 0.4)                   // not known: bright enough to read
+        guard let lux else { return guess }
+        let here = Self.step(lux)
+        guard let near = seen.min(by: { (abs($0.key - here), -$0.key) < (abs($1.key - here), -$1.key) }) else { return guess }
+        if abs(near.key - here) <= 3 { return near.value }
+        return near.key < here ? max(near.value, guess) : min(near.value, guess)
     }
 }
 

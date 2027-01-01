@@ -14,6 +14,8 @@ final class Gate {
         var lastDeskInput = Date.distantPast
         var learned = Set<String>()
         var tap: CFMachPort?, gestures: CFMachPort?
+        var listener: CFMachPort?            // in place of the two while the Mac is locked
+        var away = false                     // it is, and they are off
         var helpers = Set<String>()          // lowercased names and bundle IDs
         var helperPID: [Int64: Bool] = [:]
     }
