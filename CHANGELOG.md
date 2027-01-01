@@ -1,12 +1,17 @@
 # Changelog
 
+## 1.1.12 — 2027-01-01
+
+- After waking the Mac with the Touch ID button, the finger that unlocks it is enough. 1.1.11 saw the button, but took its press for a key typed remotely.
+- When the curtain comes back after an unlock, the log says why.
+
 ## 1.1.11 — 2027-01-01
 
-- The same as 1.1.10, but sure: with a quick finger the second question could still come.
+- Recognises a wake with the Touch ID button also when the finger is very quick.
 
 ## 1.1.10 — 2027-01-01
 
-- After waking the Mac with the Touch ID button, the finger that unlocks it is enough. Before, TailCurtain asked for it a second time.
+- Recognises a wake with the Touch ID button as somebody at the desk. The second question for the finger went away in 1.1.12.
 
 ## 1.1.9 — 2027-01-01
 

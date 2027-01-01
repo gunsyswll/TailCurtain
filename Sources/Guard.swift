@@ -70,7 +70,7 @@ func filterAhead() -> pid_t? {
     return nil
 }
 
-/// The Touch ID button is the power button, and it sends no key. After it has woken the Mac, macOS gives
+/// The Touch ID button is the power button. macOS counts its press as a key, but no keyboard here reports it. After it has woken the Mac, macOS gives
 /// "smc.sysState.Wake(0x70070000) pwrbtn SMC.OutboxNotEmpty" as the reason. Nobody can press it remotely.
 enum PowerButton {
     private static let root = IOServiceGetMatchingService(kIOMainPortDefault, IOServiceMatching("IOPMrootDomain"))

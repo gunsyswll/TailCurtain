@@ -33,7 +33,7 @@ import Darwin
 import LocalAuthentication
 import LocalAuthenticationEmbeddedUI
 
-let appVersion = "1.1.11"   // the build scripts read it from here
+let appVersion = "1.1.12"   // the build scripts read it from here
 let env = ProcessInfo.processInfo.environment
 let home = NSHomeDirectory() as NSString
 let stateFile = home.appendingPathComponent(".cache/tailcurtain.state")
@@ -831,6 +831,8 @@ final class Curtain {
         var touched: Bool                   // no alert, or already sent
         var keys = keyPresses()             // so far, from a keyboard here or not
         var remoteKey = Date.distantPast    // the last one that no keyboard here sent
+        var remoteKeys = 0                  // how many, for the log
+        var buttonUntil = Date.distantPast  // until then, such a key is the power button that has just woken the Mac
         var unlocked: Date?
     }
 
@@ -866,10 +868,18 @@ final class Curtain {
             return
         }
         let now = Date(), deskKey = DeskKeyboards.idle() ?? .infinity, keys = keyPresses()
-        if keys != a.keys { a.keys = keys; if deskKey > 1 { a.remoteKey = now } }
         if let woken = PowerButton.woke(now: now), woken > lidOpened {   // asked here: a finger can be faster than the wake notification
             lidOpened = woken
+            a.buttonUntil = now.addingTimeInterval(1.5)
+            a.remoteKey = .distantPast
+            a.remoteKeys = 0
             log("woken with the power button")
+        }
+        if keys != a.keys {
+            if deskKey > 1 {
+                if now < a.buttonUntil { log("keys counted with the power button: \(keys - a.keys)") } else { a.remoteKey = now; a.remoteKeys += keys - a.keys }
+            }
+            a.keys = keys
         }
         let deskIdle = min(now.timeIntervalSince(max(lastDeskInput, lidOpened)), deskKey)
         if locked {
@@ -885,7 +895,8 @@ final class Curtain {
             return
         }
         if now.timeIntervalSince(a.remoteKey) < 30 || deskIdle > 10 {
-            resume("unlocked, but not at the desk")
+            let typed = now.timeIntervalSince(a.remoteKey) < 30 ? "\(a.remoteKeys) keys from elsewhere, the last \(String(format: "%.1f", now.timeIntervalSince(a.remoteKey))) s ago" : "no key from elsewhere"
+            resume("unlocked, but not at the desk: \(typed), desk \(deskIdle < 3600 ? "used \(String(format: "%.1f", deskIdle)) s ago" : "not used for an hour")")
             checkDisplays()   // black first, then the windows go
             DispatchQueue.main.asyncAfter(deadline: .now() + frameSafety) { [weak self] in
                 if let self, self.aside == nil, self.burst == nil { self.shield.lower() }
