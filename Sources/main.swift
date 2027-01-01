@@ -33,7 +33,7 @@ import Darwin
 import LocalAuthentication
 import LocalAuthenticationEmbeddedUI
 
-let appVersion = "1.1.7"   // the build scripts read it from here
+let appVersion = "1.1.8"   // the build scripts read it from here
 let env = ProcessInfo.processInfo.environment
 let home = NSHomeDirectory() as NSString
 let stateFile = home.appendingPathComponent(".cache/tailcurtain.state")
@@ -669,7 +669,7 @@ final class Curtain {
 
     func installTap(again: Bool = false) -> Bool {
         if tap != nil && !again { return true }
-        guard AXIsProcessTrusted() else { return false }   // quiet until the grant (tick retries every second)
+        guard accessGranted() else { return false }   // quiet until the grant (tick retries every second)
         let types: [CGEventType] = [.keyDown, .keyUp, .flagsChanged, .mouseMoved,
                                     .leftMouseDown, .leftMouseUp, .rightMouseDown, .rightMouseUp,
                                     .otherMouseDown, .otherMouseUp, .leftMouseDragged, .rightMouseDragged,
@@ -1308,10 +1308,11 @@ let tapCallback: CGEventTapCallBack = { _, type, event, refcon in   // on the fi
 
 // MARK: - probe
 
+askForAccessAndExit()
 if CommandLine.arguments.contains("--probe") {   // one-shot status, changes nothing
     let pid = remotePID()
     print("remote_pid=\(pid.map(String.init) ?? "none") viewer_sockets=\(pid.map(establishedViewerSockets) ?? 0) " +
-          "accessibility=\(AXIsProcessTrusted()) displays_black=\(onlineDisplays().map(isBlack)) " +
+          "accessibility=\(accessGranted()) displays_black=\(onlineDisplays().map(isBlack)) " +
           "login_item=\(SetupStatus.readLoginItem()) touch_id=\(SetupStatus.readTouchID()) authenticator=\(KeyStore.exists()) setup_done=\(config.setupDone)")
     exit(0)
 }
@@ -1634,7 +1635,7 @@ for n in [NSWorkspace.didWakeNotification, NSWorkspace.screensDidWakeNotificatio
         curtain.displaysChanged()
     }
 }
-log("start \(appVersion): accessibility=\(AXIsProcessTrusted()) touch_id=\(config.touchID) block_system_shortcuts=\(config.blockSystemShortcuts) desk_alerts=\(config.deskAlerts) learn=\(config.learn)")
+log("start \(appVersion): accessibility=\(accessGranted()) touch_id=\(config.touchID) block_system_shortcuts=\(config.blockSystemShortcuts) desk_alerts=\(config.deskAlerts) learn=\(config.learn)")
 updater.begin(handover)
 authenticator.load()
 log("authenticator code: \(authenticator.enabled ? "on" : "not set up")")
@@ -1650,7 +1651,7 @@ if !config.setupDone {
     DispatchQueue.main.async { setup.show() }
 } else {   // a missing grant (new build, reset, migrated Mac) would otherwise be only a small ⚠
     DispatchQueue.main.asyncAfter(deadline: .now() + 4) {
-        if !AXIsProcessTrusted() { log("Accessibility missing: showing the setup window"); setup.show() }
+        if !accessGranted() { log("Accessibility missing: showing the setup window"); setup.show() }
     }
 }
 app.run()

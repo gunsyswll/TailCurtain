@@ -370,7 +370,7 @@ final class UpdateWindow: NSObject, NSWindowDelegate {
         case .failed(let why): t = "No update was installed"; s = why; action = "Open Download Page"
         case .ready(let r, sameSigner: false):
             t = "macOS will ask for the permission again"
-            s = "TailCurtain \(r.version) is signed differently from this copy, for example because you built this one yourself. After the update the curtain stays off until you remove TailCurtain from the \(accessName) list and allow it again."
+            s = "TailCurtain \(r.version) is signed differently from this copy, for example because you built this one yourself. After the update the curtain stays off until you allow it again; the setup window opens and takes you there."
             action = "Install Anyway"; close = "Cancel"
         case .available(let r), .ready(let r, _):
             t = "TailCurtain \(r.version) is available"

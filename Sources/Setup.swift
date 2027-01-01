@@ -8,21 +8,13 @@ import UniformTypeIdentifiers
 // menu (Finish Setup… / Check Setup…) at any time. Until "Turn On the Curtain" is pressed on a new
 // install the screen never goes black, whatever has been granted.
 
-/// The permission that `AXIsProcessTrusted` is about. Apple keeps renaming it; the page in System Settings is the same.
-let accessName: String = {
-    if #available(macOS 27.3, *) { return "System & App Protection Override" }
-    if #available(macOS 27.0, *) { return "Device Control and Data Access" }
-    return "Accessibility"
-}()
-/// Since macOS 27.3 it can be given for single apps only.
-let choosesApps: Bool = { if #available(macOS 27.3, *) { return true } else { return false } }()
-
 /// Everything the window shows, read fresh each second.
 struct SetupStatus: Equatable {
     enum LoginItem { case on, switchedOff, missing }
     enum TouchID { case ready, notEnrolled, unavailable, switchedOff }
     var setupDone = false
-    var trusted = false              // the Accessibility grant
+    var trusted = false              // the permission, for every app
+    var someApps = false             // macOS 27.3: allowed for single apps only
     var filterRunning = false        // the event tap the grant is for
     var loginItem = LoginItem.missing
     var touchID = TouchID.unavailable
@@ -36,7 +28,8 @@ struct SetupStatus: Equatable {
     static func read() -> SetupStatus {
         var s = SetupStatus()
         s.setupDone = config.setupDone
-        s.trusted = AXIsProcessTrusted()
+        s.trusted = accessGranted()
+        s.someApps = !s.trusted && AXIsProcessTrusted()
         s.filterRunning = curtain.tap != nil
         s.loginItem = readLoginItem()
         s.touchID = readTouchID()
@@ -119,6 +112,7 @@ final class SetupWindow: NSObject, NSWindowDelegate {
         // switched on in System Settings but still not trusted: usually a grant for an older build
         let stuck = !s.trusted && openedAccessibility.map { Date().timeIntervalSince($0) > 25 } == true
         if !force, let d = drawn, d.0 == s, d.1 == skipped, d.2 == stuck { return }
+        let justAllowed = s.trusted && drawn?.0.trusted == false
         drawn = (s, skipped, stuck)
         draw(s, stuck: stuck)
         window.title = s.setupDone ? "Check Setup" : "Set Up TailCurtain"
@@ -126,6 +120,7 @@ final class SetupWindow: NSObject, NSWindowDelegate {
         let top = window.frame.maxY
         window.setContentSize(NSSize(width: 540, height: body.fittingSize.height))
         window.setFrameTopLeftPoint(NSPoint(x: window.frame.minX, y: top))
+        if justAllowed { NSApp.activate(ignoringOtherApps: true); window.makeKeyAndOrderFront(nil) }   // in front of System Settings again
     }
 
     // MARK: the steps
@@ -134,12 +129,14 @@ final class SetupWindow: NSObject, NSWindowDelegate {
         let access = Step(
             title: "Allow \(accessName)", done: s.trusted && s.filterRunning,
             line: s.trusted ? (s.filterRunning ? "Allowed. Desk input can be blocked." : "Allowed. Starting the input filter…")
+                            : s.someApps ? "Allowed for single apps only. The curtain has to block the keyboard for all of them: click the button to start again."
                             : "Required. This is what lets TailCurtain block the keyboard and trackpad at the desk.",
-            how: ["Click Open System Settings.",
-                  choosesApps ? "Allow TailCurtain and choose Override System Protections, not single apps: the curtain blocks the keyboard for all of them."
-                              : "Find TailCurtain in the list and switch it on.",
-                  "Confirm with Touch ID or your password. The tick here appears by itself."],
-            note: stuck ? "Already switched on there? That entry is for an older build: select TailCurtain, remove it with “−”, then click the button again." : nil,
+            how: choosesApps ? ["Click Open System Settings, then + under the list, and choose TailCurtain.",
+                                "Choose Override System Protections, not single apps. Click OK on each line, then Allow.",
+                                "Confirm with Touch ID or your password. This window comes back by itself."]
+                             : ["Click Open System Settings and switch TailCurtain on.",
+                                "Confirm with Touch ID or your password. This window comes back by itself."],
+            note: stuck ? "Already allowed there, but no tick here? Click the button again: it clears the old entry, then allow TailCurtain once more." : nil,
             buttons: [("Open System Settings", #selector(openAccessibility))], canSkip: false)
 
         var login = Step(title: "Start at Login", done: s.loginItem == .on, line: "On. The curtain comes back after a restart.")
@@ -279,12 +276,8 @@ final class SetupWindow: NSObject, NSWindowDelegate {
     // MARK: actions
 
     @objc private func openAccessibility() {
-        // the first time, let macOS ask too: that is what puts TailCurtain in the list
-        if openedAccessibility == nil {
-            _ = AXIsProcessTrustedWithOptions([kAXTrustedCheckOptionPrompt.takeUnretainedValue() as String: true] as CFDictionary)
-        }
-        openedAccessibility = openedAccessibility ?? Date()
-        openPane("com.apple.preference.security?Privacy_Accessibility")
+        openedAccessibility = Date()
+        prepareAccess { [weak self] in self?.openPane("com.apple.preference.security?Privacy_Accessibility") }
     }
     @objc private func openLoginItems() { SMAppService.openSystemSettingsLoginItems() }
     @objc private func openTouchID() { openPane("com.apple.Touch-ID-Settings.extension") }

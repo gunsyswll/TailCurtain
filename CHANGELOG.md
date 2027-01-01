@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.1.8 — 2027-01-01
+
+- Fewer steps to allow the permission: TailCurtain is already in the list when System Settings opens, macOS 27.0 to 27.2 no longer shows a second dialog, and the setup window comes back by itself once it is allowed.
+- An entry left by an older build, which looks switched on but does nothing, is now cleared for you. Before, you had to find it and remove it.
+- macOS 27.3: the setup window now says to add TailCurtain with the + button, and notices when it was allowed for single apps only.
+
 ## 1.1.7 — 2027-01-01
 
 - Fixed: the setup window told you to look for "Accessibility", which macOS 27 calls "Device Control and Data Access" and macOS 27.3 "System & App Protection Override". It now uses the name your macOS uses, and says which choice is needed on 27.3.

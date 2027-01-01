@@ -99,7 +99,8 @@ You need macOS 13 or later. Tested on macOS 27 with Apple silicon (M5 Max); the 
 2. Open TailCurtain from Applications. The app is not notarized by Apple, so the first time macOS says
    *"TailCurtain" Not Opened*. Click **Done**, then go to System Settings → Privacy & Security, scroll down and click **Open Anyway**. macOS asks this once per download. If you would rather not, build it from source (below). Apple only removes this step for members of its developer program (US$99 a year).
 3. A **Set Up TailCurtain** window opens. It checks each step live and ticks it off:
-   1. **Allow Accessibility** (required): opens the right page in System Settings; switch TailCurtain on. macOS 27.0 to 27.2 calls this *Device Control and Data Access*. From macOS 27.3 it is *System & App Protection Override*, with strong warnings; choose **Override System Protections** there, because the curtain has to block the keyboard for all apps. TailCurtain has not been tried on 27.3 yet.
+   1. **Allow the permission** (required). Click **Open System Settings**: TailCurtain is already in the list, switch it on and confirm. That is all; the setup window comes back by itself. macOS 26 and older call this *Accessibility* and show a question of their own first, macOS 27.0 to 27.2 call it *Device Control and Data Access*.
+      From macOS 27.3 it is *System & App Protection Override*, and Apple made it longer: click **+** under the list, choose TailCurtain, then **Override System Protections** (not single apps, because the curtain has to block the keyboard for all of them), and confirm the warnings. TailCurtain has not been tried on 27.3 yet.
    2. **Start at Login**: already done; warns if the background item is switched off in System Settings.
    3. **Unlock at the Desk**: warns if the Mac has no fingerprint yet, and offers an authenticator app instead. Without either, ⌃⌥⌘L and the password.
    4. **Check Your Way In**: is your remote-desktop app running, and is a device connected?
@@ -109,7 +110,7 @@ Apart from the trial, the screen stays on until you press **Turn On the Curtain*
 
 **Update:** TailCurtain asks GitHub for a new version when it starts and once a day, and sends nothing but its own version number. When there is one, choose **Install Update** in the menu or in Settings → Updates. There you can also switch the check off, or let it install updates by itself; it does that only while the curtain is open, because it restarts for about a second. The Accessibility permission stays. If a new version keeps crashing in its first minute, the old one comes back.
 
-*From 1.0.x:* quit TailCurtain from its menu, drag the new version over the old one and open it. Once only, macOS treats it as a different app and ignores the old Accessibility permission, even though System Settings still shows it switched on: remove TailCurtain there with "−" and add it again. An authenticator has to be set up again too.
+*From 1.0.x:* quit TailCurtain from its menu, drag the new version over the old one and open it. Once only, macOS treats it as a different app and ignores the old permission, even though System Settings still shows it switched on. The setup window opens by itself: click **Open System Settings** there, which clears the old entry, and switch TailCurtain on again. An authenticator has to be set up again too.
 
 **Uninstall:** quit TailCurtain from its menu and drag it to the Trash. The login item it leaves behind does nothing without the app; to remove that too: `rm ~/Library/LaunchAgents/local.tailcurtain.plist`.
 
